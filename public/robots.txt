@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://foldlab.deadlymind.com/sitemap.xml
