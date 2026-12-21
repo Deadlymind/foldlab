@@ -5,6 +5,7 @@
   "Apply artwork and rotate the preview to check the front and sides.": "Додайте графіку й поверніть модель, щоб перевірити передню та бічні стінки коробки.",
   "Artwork": "Оформлення",
   "Audio": "Аудіо",
+  "BLOOD ORANGE": "ЧЕРВОНИЙ АПЕЛЬСИН",
   "Back detail": "Опис на звороті",
   "Back heading": "Заголовок на звороті",
   "Brand": "Бренд",
@@ -52,6 +53,7 @@
   "Iris": "Ірисовий",
   "Kraft": "Крафт-папір",
   "Logo width ·": "Ширина логотипа ·",
+  "MONO": "ОДИН",
   "Mandarin": "Мандариновий",
   "Menu": "Меню",
   "Mockup PNG": "Макет у PNG",
@@ -100,8 +102,12 @@
   "Your files are processed in this tab.": "Файли обробляються в цій вкладці.",
   "Zoom in": "Збільшити",
   "Zoom out": "Зменшити",
+  "in": "дюйм",
   "mm": "мм",
   "mm pattern": "мм (розгортка)",
   "sheet": "аркуш",
-  "sheets": "арк."
+  "sheets": "арк.",
+  "{count} sheet": "{count} аркуш",
+  "{count} sheets": "{count} аркуша||few={count} аркуші||many={count} аркушів",
+  "{size} pattern": "Розгортка {size}"
 }

@@ -5,6 +5,7 @@
   "Apply artwork and rotate the preview to check the front and sides.": "أضف الرسومات وأدِر المعاينة لتفقّد واجهة العلبة وجانبيها.",
   "Artwork": "التصميم الرسومي",
   "Audio": "صوت",
+  "BLOOD ORANGE": "برتقال دموي",
   "Back detail": "نص الجهة الخلفية",
   "Back heading": "عنوان الجهة الخلفية",
   "Brand": "العلامة التجارية",
@@ -52,6 +53,7 @@
   "Iris": "بنفسجي السوسن",
   "Kraft": "ورق كرافت",
   "Logo width ·": "عرض الشعار ·",
+  "MONO": "واحد",
   "Mandarin": "برتقالي اليوسفي",
   "Menu": "القائمة",
   "Mockup PNG": "نموذج بصيغة PNG",
@@ -100,8 +102,12 @@
   "Your files are processed in this tab.": "تتم معالجة ملفاتك في علامة التبويب هذه.",
   "Zoom in": "تكبير",
   "Zoom out": "تصغير",
+  "in": "بوصة",
   "mm": "مم",
   "mm pattern": "مم (القالب)",
   "sheet": "ورقة",
-  "sheets": "أوراق"
+  "sheets": "أوراق",
+  "{count} sheet": "{count} ورقة",
+  "{count} sheets": "{count} ورقة||two=ورقتان ({count})||few={count} أوراق||many={count} ورقة||zero={count} أوراق",
+  "{size} pattern": "قالب بمقاس {size}"
 }

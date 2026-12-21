@@ -5,6 +5,7 @@
   "Apply artwork and rotate the preview to check the front and sides.": "ग्राफ़िक्स लगाएँ और पूर्वावलोकन घुमाकर डिब्बे का सामने का हिस्सा और दोनों बगल की सतहें जाँचें।",
   "Artwork": "ग्राफ़िक्स",
   "Audio": "ऑडियो",
+  "BLOOD ORANGE": "लाल गूदे वाला संतरा",
   "Back detail": "पीछे का विवरण",
   "Back heading": "पीछे का शीर्षक",
   "Brand": "ब्रांड",
@@ -52,6 +53,7 @@
   "Iris": "आइरिस बैंगनी",
   "Kraft": "क्राफ़्ट पेपर",
   "Logo width ·": "लोगो की चौड़ाई ·",
+  "MONO": "एक",
   "Mandarin": "संतरी",
   "Menu": "मेन्यू",
   "Mockup PNG": "मॉकअप PNG",
@@ -100,8 +102,12 @@
   "Your files are processed in this tab.": "फ़ाइलें इसी टैब में प्रोसेस होती हैं।",
   "Zoom in": "ज़ूम इन करें",
   "Zoom out": "ज़ूम आउट करें",
+  "in": "इंच",
   "mm": "मिमी",
   "mm pattern": "मिमी का साँचा",
   "sheet": "शीट",
-  "sheets": "शीट"
+  "sheets": "शीट",
+  "{count} sheet": "{count} शीट",
+  "{count} sheets": "{count} शीट",
+  "{size} pattern": "{size} का साँचा"
 }

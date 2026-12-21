@@ -218,7 +218,7 @@
     color: var(--muted);
   }
   & .code {
-    font-family: var(--mono);
+    font-family: "Loadout Script", var(--mono);
     font-size: 13px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
@@ -313,7 +313,7 @@
   & .stage-label {
     inset-inline-start: 12px;
     top: 10px;
-    font-family: var(--mono);
+    font-family: "Loadout Script", var(--mono);
     direction: ltr;
   }
   & .stage > svg:active ~ :is(.drag, .stage-label) {

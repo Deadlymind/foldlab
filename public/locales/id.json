@@ -5,6 +5,7 @@
   "Apply artwork and rotate the preview to check the front and sides.": "Terapkan desain grafis dan putar pratinjau untuk memeriksa bagian depan dan samping kotak.",
   "Artwork": "Desain grafis",
   "Audio": "Audio",
+  "BLOOD ORANGE": "JERUK MERAH",
   "Back detail": "Keterangan di sisi belakang",
   "Back heading": "Judul di sisi belakang",
   "Brand": "Merek",
@@ -52,6 +53,7 @@
   "Iris": "Ungu iris",
   "Kraft": "Kertas kraft",
   "Logo width ·": "Lebar logo ·",
+  "MONO": "SATU",
   "Mandarin": "Jingga mandarin",
   "Menu": "Menu",
   "Mockup PNG": "Maket PNG",
@@ -100,8 +102,12 @@
   "Your files are processed in this tab.": "File diproses di tab ini.",
   "Zoom in": "Perbesar",
   "Zoom out": "Perkecil",
+  "in": "inci",
   "mm": "mm",
   "mm pattern": "mm (pola)",
   "sheet": "lembar",
-  "sheets": "lembar"
+  "sheets": "lembar",
+  "{count} sheet": "{count} lembar",
+  "{count} sheets": "{count} lembar",
+  "{size} pattern": "Pola berukuran {size}"
 }

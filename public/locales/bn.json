@@ -5,6 +5,7 @@
   "Apply artwork and rotate the preview to check the front and sides.": "গ্রাফিক্স যোগ করুন এবং প্রিভিউ ঘুরিয়ে বাক্সের সামনের দিক ও দুই পাশ দেখে নিন।",
   "Artwork": "গ্রাফিক্স",
   "Audio": "অডিও",
+  "BLOOD ORANGE": "লাল শাঁসের কমলা",
   "Back detail": "পেছনের বিবরণ",
   "Back heading": "পেছনের শিরোনাম",
   "Brand": "ব্র্যান্ড",
@@ -52,6 +53,7 @@
   "Iris": "আইরিস বেগুনি",
   "Kraft": "ক্রাফট পেপার",
   "Logo width ·": "লোগোর প্রস্থ ·",
+  "MONO": "এক",
   "Mandarin": "কমলা",
   "Menu": "মেনু",
   "Mockup PNG": "মকআপ PNG",
@@ -100,8 +102,12 @@
   "Your files are processed in this tab.": "এই ট্যাবেই ফাইল প্রক্রিয়া করা হয়।",
   "Zoom in": "জুম ইন করুন",
   "Zoom out": "জুম আউট করুন",
+  "in": "ইঞ্চি",
   "mm": "মিমি",
   "mm pattern": "মিমি মাপের ছাঁচ",
   "sheet": "শিট",
-  "sheets": "শিট"
+  "sheets": "শিট",
+  "{count} sheet": "{count} শিট",
+  "{count} sheets": "{count} শিট",
+  "{size} pattern": "{size} মাপের ছাঁচ"
 }

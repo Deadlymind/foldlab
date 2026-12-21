@@ -5,6 +5,7 @@
   "Apply artwork and rotate the preview to check the front and sides.": "Aplique a arte e gire a prévia para conferir a frente e as laterais da caixa.",
   "Artwork": "Arte",
   "Audio": "Áudio",
+  "BLOOD ORANGE": "LARANJA-SANGUÍNEA",
   "Back detail": "Descrição no verso",
   "Back heading": "Título no verso",
   "Brand": "Marca",
@@ -52,6 +53,7 @@
   "Iris": "Violeta íris",
   "Kraft": "Papel kraft",
   "Logo width ·": "Largura do logotipo ·",
+  "MONO": "UM",
   "Mandarin": "Laranja tangerina",
   "Menu": "Menu",
   "Mockup PNG": "Maquete em PNG",
@@ -100,8 +102,12 @@
   "Your files are processed in this tab.": "Seus arquivos são processados nesta aba.",
   "Zoom in": "Aumentar zoom",
   "Zoom out": "Diminuir zoom",
+  "in": "pol.",
   "mm": "mm",
   "mm pattern": "mm (molde)",
   "sheet": "folha",
-  "sheets": "folhas"
+  "sheets": "folhas",
+  "{count} sheet": "{count} folha",
+  "{count} sheets": "{count} folhas",
+  "{size} pattern": "Molde de {size}"
 }

@@ -5,6 +5,7 @@
   "Apply artwork and rotate the preview to check the front and sides.": "Füge deine Grafiken hinzu und drehe die Vorschau, um die Vorderseite und die Seitenflächen zu prüfen.",
   "Artwork": "Gestaltung",
   "Audio": "Audio",
+  "BLOOD ORANGE": "BLUTORANGE",
   "Back detail": "Text auf der Rückseite",
   "Back heading": "Überschrift auf der Rückseite",
   "Brand": "Marke",
@@ -52,6 +53,7 @@
   "Iris": "Irisviolett",
   "Kraft": "Kraftpapier",
   "Logo width ·": "Logobreite ·",
+  "MONO": "EINS",
   "Mandarin": "Mandarinenorange",
   "Menu": "Menü",
   "Mockup PNG": "Modell als PNG",
@@ -100,8 +102,12 @@
   "Your files are processed in this tab.": "Deine Dateien werden in diesem Tab verarbeitet.",
   "Zoom in": "Vergrößern",
   "Zoom out": "Verkleinern",
+  "in": "Zoll",
   "mm": "mm",
   "mm pattern": "mm (Vorlage)",
   "sheet": "Blatt",
-  "sheets": "Blatt"
+  "sheets": "Blatt",
+  "{count} sheet": "{count} Blatt",
+  "{count} sheets": "{count} Blatt",
+  "{size} pattern": "Vorlage mit {size}"
 }

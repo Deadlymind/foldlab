@@ -5,6 +5,7 @@
   "Apply artwork and rotate the preview to check the front and sides.": "絵柄を配置し、プレビューを回転させて正面と側面を確認します。",
   "Artwork": "デザイン",
   "Audio": "音声",
+  "BLOOD ORANGE": "ブラッドオレンジ",
   "Back detail": "背面の説明文",
   "Back heading": "背面の見出し",
   "Brand": "ブランド名",
@@ -52,6 +53,7 @@
   "Iris": "アイリスパープル",
   "Kraft": "クラフト紙",
   "Logo width ·": "ロゴの幅 ·",
+  "MONO": "モノ",
   "Mandarin": "マンダリンオレンジ",
   "Menu": "メニュー",
   "Mockup PNG": "完成イメージ（PNG）",
@@ -100,8 +102,12 @@
   "Your files are processed in this tab.": "ファイルはこのタブ内で処理されます。",
   "Zoom in": "拡大",
   "Zoom out": "縮小",
+  "in": "インチ",
   "mm": "mm",
   "mm pattern": "mmの型紙",
   "sheet": "枚",
-  "sheets": "枚"
+  "sheets": "枚",
+  "{count} sheet": "{count}枚",
+  "{count} sheets": "{count}枚",
+  "{size} pattern": "{size}の型紙"
 }

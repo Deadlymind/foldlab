@@ -5,6 +5,7 @@
   "Apply artwork and rotate the preview to check the front and sides.": "Görsel tasarımı uygulayın ve kutunun ön ve yan yüzlerini kontrol etmek için önizlemeyi döndürün.",
   "Artwork": "Grafik tasarım",
   "Audio": "Ses",
+  "BLOOD ORANGE": "KAN PORTAKALI",
   "Back detail": "Arka yüz açıklaması",
   "Back heading": "Arka yüz başlığı",
   "Brand": "Marka",
@@ -52,6 +53,7 @@
   "Iris": "Süsen moru",
   "Kraft": "Kraft kâğıdı",
   "Logo width ·": "Logo genişliği ·",
+  "MONO": "TEK",
   "Mandarin": "Mandalina",
   "Menu": "Menü",
   "Mockup PNG": "Maket (PNG)",
@@ -100,8 +102,12 @@
   "Your files are processed in this tab.": "Dosyalarınız bu sekmede işlenir.",
   "Zoom in": "Yakınlaştır",
   "Zoom out": "Uzaklaştır",
+  "in": "inç",
   "mm": "mm",
   "mm pattern": "mm şablon",
   "sheet": "yaprak",
-  "sheets": "yaprak"
+  "sheets": "yaprak",
+  "{count} sheet": "{count} yaprak",
+  "{count} sheets": "{count} yaprak",
+  "{size} pattern": "{size} boyutunda şablon"
 }

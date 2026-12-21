@@ -5,6 +5,7 @@
   "Apply artwork and rotate the preview to check the front and sides.": "Добавьте графику и поверните модель, чтобы проверить лицевую и боковые стороны коробки.",
   "Artwork": "Оформление",
   "Audio": "Аудио",
+  "BLOOD ORANGE": "КРАСНЫЙ АПЕЛЬСИН",
   "Back detail": "Описание на обороте",
   "Back heading": "Заголовок на обороте",
   "Brand": "Бренд",
@@ -52,6 +53,7 @@
   "Iris": "Ирисовый",
   "Kraft": "Крафт-бумага",
   "Logo width ·": "Ширина логотипа ·",
+  "MONO": "ОДИН",
   "Mandarin": "Мандариновый",
   "Menu": "Меню",
   "Mockup PNG": "Макет в PNG",
@@ -100,8 +102,12 @@
   "Your files are processed in this tab.": "Файлы обрабатываются в этой вкладке.",
   "Zoom in": "Увеличить",
   "Zoom out": "Уменьшить",
+  "in": "дюйм",
   "mm": "мм",
   "mm pattern": "мм (развёртка)",
   "sheet": "лист",
-  "sheets": "л."
+  "sheets": "л.",
+  "{count} sheet": "{count} лист",
+  "{count} sheets": "{count} листа||many={count} листов",
+  "{size} pattern": "Развёртка {size}"
 }

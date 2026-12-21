@@ -5,6 +5,7 @@
   "Apply artwork and rotate the preview to check the front and sides.": "Ajoutez vos visuels et faites pivoter l’aperçu pour vérifier l’avant et les côtés de la boîte.",
   "Artwork": "Graphisme",
   "Audio": "Audio",
+  "BLOOD ORANGE": "ORANGE SANGUINE",
   "Back detail": "Texte au dos",
   "Back heading": "Titre au dos",
   "Brand": "Marque",
@@ -52,6 +53,7 @@
   "Iris": "Violet iris",
   "Kraft": "Papier kraft",
   "Logo width ·": "Largeur du logo ·",
+  "MONO": "SOLO",
   "Mandarin": "Orange mandarine",
   "Menu": "Menu",
   "Mockup PNG": "Maquette PNG",
@@ -100,8 +102,12 @@
   "Your files are processed in this tab.": "Vos fichiers sont traités dans cet onglet.",
   "Zoom in": "Zoom avant",
   "Zoom out": "Zoom arrière",
+  "in": "po",
   "mm": "mm",
   "mm pattern": "mm (patron)",
   "sheet": "feuille",
-  "sheets": "feuilles"
+  "sheets": "feuilles",
+  "{count} sheet": "{count} feuille",
+  "{count} sheets": "{count} feuilles",
+  "{size} pattern": "Patron de {size}"
 }

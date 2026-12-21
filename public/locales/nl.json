@@ -5,6 +5,7 @@
   "Apply artwork and rotate the preview to check the front and sides.": "Pas de opmaak toe en draai het voorbeeld om de voor- en zijkanten te controleren.",
   "Artwork": "Opmaak",
   "Audio": "Audio",
+  "BLOOD ORANGE": "BLOEDSINAASAPPEL",
   "Back detail": "Tekst op de achterkant",
   "Back heading": "Titel op de achterkant",
   "Brand": "Merk",
@@ -52,6 +53,7 @@
   "Iris": "Irispaars",
   "Kraft": "Kraftpapier",
   "Logo width ·": "Logobreedte ·",
+  "MONO": "ÉÉN",
   "Mandarin": "Mandarijnoranje",
   "Menu": "Menu",
   "Mockup PNG": "Model als PNG",
@@ -100,8 +102,12 @@
   "Your files are processed in this tab.": "Je bestanden worden in dit tabblad verwerkt.",
   "Zoom in": "Inzoomen",
   "Zoom out": "Uitzoomen",
+  "in": "inch",
   "mm": "mm",
   "mm pattern": "mm (mal)",
   "sheet": "vel",
-  "sheets": "vel"
+  "sheets": "vel",
+  "{count} sheet": "{count} vel",
+  "{count} sheets": "{count} vel",
+  "{size} pattern": "Mal van {size}"
 }

@@ -1,15 +1,17 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
 import { Upload, RotateCcw, Play, Pause, Box } from "lucide-react";
+import { t } from "@/i18n";
 import {
   carton,
-  base,
   previewFaces,
   displayLength,
   readLength,
   type Unit,
   type Pack,
 } from "./box";
+import { useDesign, useMeasurements } from "./presentation";
+import { useArtworkFonts } from "./use-artwork-fonts";
 import { Studio } from "./studio";
 import { clamp } from "./util";
 import "./studio.css";
@@ -63,12 +65,15 @@ function Dimension({
   );
 }
 export default function FoldLab() {
-  const [p, set] = useState<Pack>(base),
+  const [edits, set] = useState<Partial<Pack>>({}),
     [unit, setUnit] = useState<Unit>("mm"),
     [loading, setLoading] = useState(false),
     [amount, setAmount] = useState(100),
     [playing, play] = useState(false),
     [error, setError] = useState("");
+  const { lang, pack: p } = useDesign(edits);
+  const { dimensions, percent, range } = useMeasurements(lang);
+  const fonts = useArtworkFonts(p);
   const input = useRef<HTMLInputElement>(null);
   const request = useRef(0);
   const from = useRef(0);
@@ -123,12 +128,9 @@ export default function FoldLab() {
       slug="foldlab"
       title="Packaging studio"
       tagline="Design a custom box and print its cut pattern to scale."
-      loading={loading}
-      label={
-        [p.w, p.d, p.h].map((v) => displayLength(v, unit)).join(" × ") +
-        " " +
-        unit
-      }
+      loading={loading || fonts === null}
+      fonts={fonts ?? ""}
+      label={dimensions([p.w, p.d, p.h], unit)}
       faces={carton(p, 0)}
       model={previewFaces(p, amount)}
       note={
@@ -143,7 +145,8 @@ export default function FoldLab() {
           <button
             type="button"
             className="tool"
-            aria-label={playing ? "Pause folding" : "Play fold animation"}
+            translate="no"
+            aria-label={t(playing ? "Pause folding" : "Play fold animation")}
             onClick={() => {
               if (!playing)
                 from.current =
@@ -159,12 +162,15 @@ export default function FoldLab() {
             style={{ flex: "1 1 90px" }}
             type="range"
             value={amount}
+            aria-valuetext={percent(amount)}
             onChange={(e) => {
               play(false);
               setAmount(+e.target.value);
             }}
           />
-          <span className="code">{amount}%</span>
+          <span className="code" translate="no">
+            {percent(amount)}
+          </span>
         </div>
       }
     >
@@ -180,7 +186,7 @@ export default function FoldLab() {
                   aria-pressed={unit === u}
                   onClick={() => setUnit(u)}
                 >
-                  {u}
+                  {t(u)}
                 </button>
               ))}
             </div>
@@ -192,7 +198,7 @@ export default function FoldLab() {
               className="tool"
               aria-label="Reset design"
               onClick={() => {
-                set(base);
+                set({});
                 setUnit("mm");
                 play(false);
                 setAmount(100);
@@ -226,10 +232,15 @@ export default function FoldLab() {
             />
           ))}
         </div>
-        <p className="hint">
-          {unit === "mm"
-            ? "Finished dimensions in millimetres · 20–180 mm"
-            : "0.787–7.087 in · 20–180 mm"}
+        <p className="hint" translate="no">
+          {unit === "mm" ? (
+            t("Finished dimensions in millimetres · 20–180 mm")
+          ) : (
+            <>
+              <bdi dir="ltr">{range("in")}</bdi> ·{" "}
+              <bdi dir="ltr">{range("mm")}</bdi>
+            </>
+          )}
         </p>
       </div>
       <div className="part">
@@ -277,6 +288,7 @@ export default function FoldLab() {
           <input
             className="field"
             maxLength={24}
+            dir="auto"
             value={p.title}
             onChange={(e) => patch({ title: e.target.value })}
           />
@@ -286,6 +298,7 @@ export default function FoldLab() {
           <input
             className="field"
             maxLength={40}
+            dir="auto"
             value={p.detail}
             onChange={(e) => patch({ detail: e.target.value })}
           />
@@ -304,6 +317,7 @@ export default function FoldLab() {
         <button
           type="button"
           className="btn"
+          translate="no"
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault();
@@ -312,32 +326,40 @@ export default function FoldLab() {
           onClick={() => input.current?.click()}
         >
           <Upload />
-          {loading
-            ? "Preparing…"
-            : p.logo
-              ? "Replace artwork"
-              : "Choose or drop a logo"}
+          {t(
+            loading
+              ? "Preparing…"
+              : p.logo
+                ? "Replace artwork"
+                : "Choose or drop a logo",
+          )}
         </button>
-        {error && <p role="alert">{error}</p>}
+        {error && (
+          <p role="alert" translate="no">
+            {t(error)}
+          </p>
+        )}
         {p.logo ? (
           <>
-            <label>
-              Logo width · {p.logoWidth}%
+            <label translate="no">
+              {t("Logo width ·")} {percent(p.logoWidth)}
               <input
                 type="range"
                 min={12}
                 max={95}
                 value={p.logoWidth}
+                aria-valuetext={percent(p.logoWidth)}
                 onChange={(e) => patch({ logoWidth: +e.target.value })}
               />
             </label>
-            <label>
-              Vertical position · {p.logoY}%
+            <label translate="no">
+              {t("Vertical position ·")} {percent(p.logoY)}
               <input
                 type="range"
                 min={25}
                 max={75}
                 value={p.logoY}
+                aria-valuetext={percent(p.logoY)}
                 onChange={(e) => patch({ logoY: +e.target.value })}
               />
             </label>
@@ -377,6 +399,7 @@ export default function FoldLab() {
               <input
                 className="field"
                 maxLength={24}
+                dir="auto"
                 value={p.backTitle}
                 onChange={(e) => patch({ backTitle: e.target.value })}
               />
@@ -386,6 +409,7 @@ export default function FoldLab() {
               <input
                 className="field"
                 maxLength={48}
+                dir="auto"
                 value={p.backDetail}
                 onChange={(e) => patch({ backDetail: e.target.value })}
               />

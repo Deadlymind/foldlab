@@ -5,6 +5,7 @@
   "Apply artwork and rotate the preview to check the front and sides.": "添加图案，旋转预览模型，检查盒子的正面和侧面。",
   "Artwork": "图文设计",
   "Audio": "音频",
+  "BLOOD ORANGE": "血橙",
   "Back detail": "背面说明",
   "Back heading": "背面标题",
   "Brand": "品牌",
@@ -52,6 +53,7 @@
   "Iris": "鸢尾紫",
   "Kraft": "牛皮纸色",
   "Logo width ·": "徽标宽度 ·",
+  "MONO": "摩诺",
   "Mandarin": "橘色",
   "Menu": "菜单",
   "Mockup PNG": "效果图 PNG",
@@ -100,8 +102,12 @@
   "Your files are processed in this tab.": "文件在此标签页中处理。",
   "Zoom in": "放大",
   "Zoom out": "缩小",
+  "in": "英寸",
   "mm": "毫米",
   "mm pattern": "毫米（模板）",
   "sheet": "张",
-  "sheets": "张"
+  "sheets": "张",
+  "{count} sheet": "{count} 张",
+  "{count} sheets": "{count} 张",
+  "{size} pattern": "{size} 的模板"
 }

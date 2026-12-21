@@ -45,6 +45,11 @@ export function readLength(value: string, unit: Unit, previous: number) {
   const hundredths = Number(value) * (unit === "in" ? 2540 : 100);
   return Math.max(20, Math.min(180, Math.round(hundredths + 1e-9) / 100));
 }
+// Keep the direction of each label independent of the editor language.
+function textDirection(value: string) {
+  const first = value.match(/\p{Letter}/u)?.[0] ?? "";
+  return /[\p{Script=Arabic}\p{Script=Hebrew}]/u.test(first) ? "rtl" : "ltr";
+}
 export function carton(p: Pack, amount = 100): Face[] {
   const { w, h, d, stock, ink, accent } = p;
   const angle = ((Math.PI / 2) * amount) / 100,
@@ -75,7 +80,9 @@ export function carton(p: Pack, amount = 100): Face[] {
           (y + height * at) +
           '" fill="' +
           ink +
-          '" font-family="Arial,sans-serif" font-weight="' +
+          '" direction="' +
+          textDirection(val) +
+          '" font-family="Fold-arabic,Fold-bengali,Fold-devanagari,Arial,sans-serif" font-weight="' +
           weight +
           '" text-anchor="middle" font-size="' +
           Math.min(sz, (span * 0.89) / Math.max(1, [...val].length)) +

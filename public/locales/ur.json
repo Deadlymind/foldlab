@@ -5,6 +5,7 @@
   "Apply artwork and rotate the preview to check the front and sides.": "گرافکس لگائیں اور ڈبے کا سامنے والا حصہ اور دونوں پہلو دیکھنے کے لیے پیش منظر گھمائیں۔",
   "Artwork": "گرافکس",
   "Audio": "آڈیو",
+  "BLOOD ORANGE": "سرخ مالٹا",
   "Back detail": "پچھلے حصے کی تفصیل",
   "Back heading": "پچھلے حصے کی سرخی",
   "Brand": "برانڈ",
@@ -52,6 +53,7 @@
   "Iris": "سوسنی",
   "Kraft": "کرافٹ پیپر",
   "Logo width ·": "لوگو کی چوڑائی ·",
+  "MONO": "ایک",
   "Mandarin": "نارنجی",
   "Menu": "مینیو",
   "Mockup PNG": "ماڈل کی PNG تصویر",
@@ -100,8 +102,12 @@
   "Your files are processed in this tab.": "آپ کی فائلوں پر اسی ٹیب میں کام ہوتا ہے۔",
   "Zoom in": "زوم ان کریں",
   "Zoom out": "زوم آؤٹ کریں",
+  "in": "انچ",
   "mm": "ملی میٹر",
   "mm pattern": "ملی میٹر کا سانچہ",
   "sheet": "شیٹ",
-  "sheets": "شیٹیں"
+  "sheets": "شیٹیں",
+  "{count} sheet": "{count} شیٹ",
+  "{count} sheets": "{count} شیٹیں",
+  "{size} pattern": "{size} کا سانچہ"
 }

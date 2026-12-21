@@ -5,6 +5,7 @@
   "Apply artwork and rotate the preview to check the front and sides.": "Thêm hình trang trí rồi xoay bản xem trước để kiểm tra mặt trước và hai mặt bên của hộp.",
   "Artwork": "Đồ họa",
   "Audio": "Âm thanh",
+  "BLOOD ORANGE": "CAM ĐỎ",
   "Back detail": "Mô tả mặt sau",
   "Back heading": "Tiêu đề mặt sau",
   "Brand": "Thương hiệu",
@@ -52,6 +53,7 @@
   "Iris": "Tím diên vĩ",
   "Kraft": "Giấy kraft",
   "Logo width ·": "Chiều rộng logo ·",
+  "MONO": "MỘT",
   "Mandarin": "Cam quýt",
   "Menu": "Menu",
   "Mockup PNG": "Mô hình PNG",
@@ -100,8 +102,12 @@
   "Your files are processed in this tab.": "Tệp được xử lý trong thẻ này.",
   "Zoom in": "Phóng to",
   "Zoom out": "Thu nhỏ",
+  "in": "inch",
   "mm": "mm",
   "mm pattern": "mm (mẫu cắt)",
   "sheet": "tờ",
-  "sheets": "tờ"
+  "sheets": "tờ",
+  "{count} sheet": "{count} tờ",
+  "{count} sheets": "{count} tờ",
+  "{size} pattern": "Mẫu cắt {size}"
 }

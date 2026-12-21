@@ -5,6 +5,7 @@
   "Apply artwork and rotate the preview to check the front and sides.": "그래픽을 적용하고 미리보기를 회전해 상자의 앞면과 옆면을 확인하세요.",
   "Artwork": "그래픽",
   "Audio": "오디오",
+  "BLOOD ORANGE": "블러드 오렌지",
   "Back detail": "뒷면 설명",
   "Back heading": "뒷면 제목",
   "Brand": "브랜드",
@@ -52,6 +53,7 @@
   "Iris": "붓꽃 보라색",
   "Kraft": "크라프트지",
   "Logo width ·": "로고 너비 ·",
+  "MONO": "모노",
   "Mandarin": "귤색",
   "Menu": "메뉴",
   "Mockup PNG": "목업 PNG",
@@ -100,8 +102,12 @@
   "Your files are processed in this tab.": "파일은 이 탭에서 처리됩니다.",
   "Zoom in": "확대",
   "Zoom out": "축소",
+  "in": "인치",
   "mm": "mm",
   "mm pattern": "mm 도안",
   "sheet": "장",
-  "sheets": "장"
+  "sheets": "장",
+  "{count} sheet": "{count}장",
+  "{count} sheets": "{count}장",
+  "{size} pattern": "{size} 도안"
 }

@@ -49,14 +49,27 @@ export const escapeXML = (s: string) =>
     .replace(/[<>&"']/g, (ch) => "&#" + ch.charCodeAt(0) + ";")
     .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]/gu, "");
 const precise = (n: number) => Number(n.toFixed(6));
-export function net(faces: Face[], foldMarks = true, artwork = true) {
+type Presentation = { lang: string; title: string; fonts: string };
+function svgStart(lang: string) {
+  const code = escapeXML(lang);
+  return `<svg xmlns="http://www.w3.org/2000/svg" lang="${code}" xml:lang="${code}"`;
+}
+function svgFonts(css?: string) {
+  return css ? "<style>" + escapeXML(css) + "</style>" : "";
+}
+export function net(
+  faces: Face[],
+  foldMarks = true,
+  artwork = true,
+  presentation?: Presentation,
+) {
   const box = bounds(faces.flatMap((f) => f.poly)),
     w = precise(box.w + 10),
     h = precise(box.h + 10),
     left = precise(box.x - 5),
     top = precise(box.y - 5);
   const edges = new Set<string>();
-  let parts = "",
+  let parts = artwork ? svgFonts(presentation?.fonts) : "",
     cuts = "",
     scores = "";
   for (const f of faces) {
@@ -102,8 +115,11 @@ export function net(faces: Face[], foldMarks = true, artwork = true) {
         scoreColour +
         '" stroke-width=".26" stroke-dasharray="1.4 1" fill="none"/>'
       : "");
+  const lang = presentation?.lang ?? "en";
+  const title = presentation?.title ?? "";
   const svg =
-    '<svg xmlns="http://www.w3.org/2000/svg" width="' +
+    svgStart(lang) +
+    ' width="' +
     w +
     'mm" height="' +
     h +
@@ -116,12 +132,18 @@ export function net(faces: Face[], foldMarks = true, artwork = true) {
     " " +
     h +
     '">' +
+    (title ? "<title>" + escapeXML(title) + "</title>" : "") +
     parts +
     marking +
     "</svg>";
-  return { svg, w, h, left, top, parts, cuts, scores };
+  return { svg, w, h, left, top, parts, cuts, scores, lang, title };
 }
-export function project(faces: Face[], yaw: number, pitch: number) {
+export function project(
+  faces: Face[],
+  yaw: number,
+  pitch: number,
+  presentation?: Presentation,
+) {
   const list = faces
     .map((f) => {
       const p = f.world.map((v) => rotate(v, yaw, pitch));
@@ -168,9 +190,14 @@ export function project(faces: Face[], yaw: number, pitch: number) {
   const box = bounds(list.flatMap((f) => f.projected)),
     m = Math.max(box.w, box.h) * 0.05;
   return (
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' +
+    svgStart(presentation?.lang ?? "en") +
+    ' viewBox="' +
     [box.x - m, box.y - m, box.w + 2 * m, box.h + 2 * m].join(" ") +
     '" width="1500" height="1500">' +
+    (presentation
+      ? "<title>" + escapeXML(presentation.title) + "</title>"
+      : "") +
+    svgFonts(presentation?.fonts) +
     list.map((f) => f.face).join("") +
     "</svg>"
   );
@@ -198,12 +225,36 @@ export function tiles(w: number, h: number, size: string) {
     y = plan(b, a);
   return x.rows * x.cols <= y.rows * y.cols ? x : y;
 }
+type PrintLabels = { mark: string; scale: string; rtl: boolean };
+
+// PDF's standard fonts cannot encode all scripts. Let the browser shape
+// these captions, keeping the calibration line and all cut paths vector.
+async function footerImage(width: number, caption: string, labels: PrintLabels) {
+  const canvas = document.createElement("canvas");
+  const px = 18;
+  canvas.width = Math.ceil(width * px);
+  canvas.height = 5 * px;
+  const ctx = canvas.getContext("2d")!;
+  const family = '"Loadout Script", Arial, sans-serif';
+  await document.fonts
+    .load("38px " + family, caption + labels.mark)
+    .catch(() => []);
+  ctx.direction = "ltr";
+  ctx.font = "44px " + family;
+  ctx.fillText(caption, 0, 4 * px, (width - 25) * px);
+  ctx.direction = labels.rtl ? "rtl" : "ltr";
+  ctx.font = "38px " + family;
+  ctx.textAlign = "center";
+  ctx.fillText(labels.mark, (width - 12) * px, 3 * px, 20 * px);
+  return (await raster(canvas)).arrayBuffer();
+}
 export async function savePrint(
   result: ReturnType<typeof net>,
   size: string,
   name: string,
+  labels: PrintLabels,
 ) {
-  const { w, h, parts, cuts, scores, left, top } = result;
+  const { w, h, parts, cuts, scores, left, top, lang, title } = result;
   const {
     PDFDocument,
     rgb,
@@ -214,6 +265,8 @@ export async function savePrint(
     endPath,
   } = await import("pdf-lib");
   const pdf = await PDFDocument.create();
+  pdf.setLanguage(lang);
+  pdf.setTitle("FoldLab — " + title);
   const { width, height, cols, rows } = tiles(w, h, size);
   const mm = 72 / 25.4;
   for (let row = 0; row < rows; row++)
@@ -233,7 +286,8 @@ export async function savePrint(
         canvas.width = Math.ceil(cw * factor);
         canvas.height = Math.ceil(ch * factor);
         const tile =
-          '<svg xmlns="http://www.w3.org/2000/svg" width="' +
+          svgStart(lang) +
+          ' width="' +
           canvas.width +
           '" height="' +
           canvas.height +
@@ -291,17 +345,28 @@ export async function savePrint(
         });
       }
       page.pushOperators(popGraphicsState());
-      page.drawText(
-        name + "   /   " + (col + 1) + "," + (row + 1) + "   /   100%",
-        { x, y: 7 * mm, size: 7 },
-      );
       const start = (width - 29) * mm;
+      const caption =
+        name + "   /   " + (col + 1) + "," + (row + 1) + "   /   " + labels.scale;
+      if (/^[ -~]+$/.test(caption + labels.mark)) {
+        page.drawText(caption, { x, y: 7 * mm, size: 7 });
+        page.drawText(labels.mark, { x: start, y: 8 * mm, size: 6 });
+      } else {
+        const footer = await pdf.embedPng(
+          await footerImage(width - 14, caption, labels),
+        );
+        page.drawImage(footer, {
+          x,
+          y: 6 * mm,
+          width: (width - 14) * mm,
+          height: 5 * mm,
+        });
+      }
       page.drawLine({
         start: { x: start, y: 7 * mm },
         end: { x: start + 20 * mm, y: 7 * mm },
         thickness: 1,
       });
-      page.drawText("20 mm", { x: start, y: 8 * mm, size: 6 });
     }
   const bytes = await pdf.save();
   download(

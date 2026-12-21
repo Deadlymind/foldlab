@@ -5,6 +5,7 @@
   "Apply artwork and rotate the preview to check the front and sides.": "Dodaj grafikę i obróć podgląd, aby sprawdzić przód i boki pudełka.",
   "Artwork": "Grafika",
   "Audio": "Dźwięk",
+  "BLOOD ORANGE": "CZERWONA POMARAŃCZA",
   "Back detail": "Opis z tyłu",
   "Back heading": "Nagłówek z tyłu",
   "Brand": "Marka",
@@ -52,6 +53,7 @@
   "Iris": "Fiolet irysowy",
   "Kraft": "Papier kraftowy",
   "Logo width ·": "Szerokość logo ·",
+  "MONO": "JEDEN",
   "Mandarin": "Mandarynkowy",
   "Menu": "Menu",
   "Mockup PNG": "Wizualizacja PNG",
@@ -100,8 +102,12 @@
   "Your files are processed in this tab.": "Pliki są przetwarzane w tej karcie.",
   "Zoom in": "Powiększ",
   "Zoom out": "Pomniejsz",
+  "in": "cale",
   "mm": "mm",
   "mm pattern": "mm (szablon)",
   "sheet": "arkusz",
-  "sheets": "ark."
+  "sheets": "ark.",
+  "{count} sheet": "{count} arkusz",
+  "{count} sheets": "{count} arkuszy||few={count} arkusze",
+  "{size} pattern": "Szablon o wymiarach {size}"
 }

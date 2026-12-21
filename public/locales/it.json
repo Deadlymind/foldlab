@@ -5,6 +5,7 @@
   "Apply artwork and rotate the preview to check the front and sides.": "Applica la grafica e ruota l’anteprima per controllare il fronte e i lati della scatola.",
   "Artwork": "Grafica",
   "Audio": "Audio",
+  "BLOOD ORANGE": "ARANCIA ROSSA",
   "Back detail": "Descrizione sul retro",
   "Back heading": "Titolo sul retro",
   "Brand": "Marchio",
@@ -52,6 +53,7 @@
   "Iris": "Viola iris",
   "Kraft": "Carta kraft",
   "Logo width ·": "Larghezza del logo ·",
+  "MONO": "UNO",
   "Mandarin": "Arancio mandarino",
   "Menu": "Menu",
   "Mockup PNG": "Modello PNG",
@@ -100,8 +102,12 @@
   "Your files are processed in this tab.": "I file vengono elaborati in questa scheda.",
   "Zoom in": "Ingrandisci",
   "Zoom out": "Riduci",
+  "in": "pollici",
   "mm": "mm",
   "mm pattern": "mm (sagoma)",
   "sheet": "foglio",
-  "sheets": "fogli"
+  "sheets": "fogli",
+  "{count} sheet": "{count} foglio",
+  "{count} sheets": "{count} fogli",
+  "{size} pattern": "Sagoma di {size}"
 }
