@@ -9,6 +9,9 @@ export interface Pack {
   accent: string;
   title: string;
   detail: string;
+  customBack: boolean;
+  backTitle: string;
+  backDetail: string;
   motif: boolean;
   logo: string;
   logoWidth: number;
@@ -24,12 +27,24 @@ export const base: Pack = {
   accent: "#ffeac7",
   title: "MONO",
   detail: "BLOOD ORANGE",
+  customBack: false,
+  backTitle: "",
+  backDetail: "",
   motif: true,
   logo: "",
   logoWidth: 60,
   logoY: 52,
   shape: "carton",
 };
+export type Unit = "mm" | "in";
+export function displayLength(mm: number, unit: Unit) {
+  return unit === "mm" ? mm : Number((mm / 25.4).toFixed(3));
+}
+export function readLength(value: string, unit: Unit, previous: number) {
+  if (!value.trim() || !Number.isFinite(Number(value))) return previous;
+  const hundredths = Number(value) * (unit === "in" ? 2540 : 100);
+  return Math.max(20, Math.min(180, Math.round(hundredths + 1e-9) / 100));
+}
 export function carton(p: Pack, amount = 100): Face[] {
   const { w, h, d, stock, ink, accent } = p;
   const angle = ((Math.PI / 2) * amount) / 100,
@@ -45,20 +60,28 @@ export function carton(p: Pack, amount = 100): Face[] {
   ) => {
     const small = Math.min(width, height),
       cx = x + width / 2;
-    const txt = (val: string, at: number, sz: number, weight = 700) =>
-      '<text x="' +
-      cx +
-      '" y="' +
-      (y + height * at) +
-      '" fill="' +
-      ink +
-      '" font-family="Arial,sans-serif" font-weight="' +
-      weight +
-      '" text-anchor="middle" font-size="' +
-      Math.min(sz, (width * 1.07) / Math.max(1, [...val].length)) +
-      '">' +
-      escapeXML(val) +
-      "</text>";
+    const txt = (
+      val: string,
+      at: number,
+      sz: number,
+      weight = 700,
+      span = width,
+    ) =>
+      !val
+        ? ""
+        : '<text x="' +
+          cx +
+          '" y="' +
+          (y + height * at) +
+          '" fill="' +
+          ink +
+          '" font-family="Arial,sans-serif" font-weight="' +
+          weight +
+          '" text-anchor="middle" font-size="' +
+          Math.min(sz, (span * 0.89) / Math.max(1, [...val].length)) +
+          '">' +
+          escapeXML(val) +
+          "</text>";
     const r = small * 0.29;
     let logo = "";
     if (p.logo) {
@@ -103,6 +126,11 @@ export function carton(p: Pack, amount = 100): Face[] {
         ink +
         '"/></g>';
     }
+    if (id === "back" && p.customBack)
+      return (
+        txt(p.backTitle, 0.44, small * 0.16, 900) +
+        txt(p.backDetail, 0.64, small * 0.08)
+      );
     if (id === "front" || id === "back")
       return (
         txt(p.title, 0.19, small * 0.19, 900) +
@@ -117,7 +145,7 @@ export function carton(p: Pack, amount = 100): Face[] {
         " " +
         (y + height / 2) +
         ')">' +
-        txt(p.detail, 0.52, small * 0.13) +
+        txt(p.detail, 0.52, small * 0.13, 700, height) +
         "</g>"
       );
     return "";
@@ -134,20 +162,16 @@ export function carton(p: Pack, amount = 100): Face[] {
     folds: number[],
     taper = 0,
   ) => {
-    const poly: Point[] =
-      taper > 0
-        ? [
-            [x, y],
-            [x + width, y],
-            [x + width - taper, y + height],
-            [x + taper, y + height],
-          ]
-        : [
-            [x, y],
-            [x + width, y],
-            [x + width, y + height],
-            [x, y + height],
-          ];
+    // The hinge keeps its entire width. Inset only the free edge so
+    // adjacent wings and lids never send a cutter over the same line twice.
+    const top = Math.max(0, -taper),
+      bottom = Math.max(0, taper);
+    const poly: Point[] = [
+      [x + top, y],
+      [x + width - top, y],
+      [x + width - bottom, y + height],
+      [x + bottom, y + height],
+    ];
     const world = poly.map(([a, b]) =>
       vector(vector(origin, across, a - x), down, b - y),
     );
@@ -230,6 +254,7 @@ export function carton(p: Pack, amount = 100): Face[] {
       X,
       tongue,
       bottom ? [0] : [2],
+      sign * Math.min(3, length * 0.3),
     );
     for (const side of [-1, 1]) {
       const ydir: Vec = [-side * s * s * sign, c, -s * c * sign];
@@ -244,6 +269,7 @@ export function carton(p: Pack, amount = 100): Face[] {
         side < 0 ? left : right,
         ydir,
         bottom ? [0] : [2],
+        sign * Math.min(3, flap * 0.2),
       );
     }
   }

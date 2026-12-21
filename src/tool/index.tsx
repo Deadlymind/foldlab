@@ -1,7 +1,15 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
-import { Upload, RotateCcw, Play, Pause } from "lucide-react";
-import { carton, base, previewFaces, type Pack } from "./box";
+import { Upload, RotateCcw, Play, Pause, Box } from "lucide-react";
+import {
+  carton,
+  base,
+  previewFaces,
+  displayLength,
+  readLength,
+  type Unit,
+  type Pack,
+} from "./box";
 import { Studio } from "./studio";
 import { clamp } from "./util";
 import "./studio.css";
@@ -16,15 +24,17 @@ const palettes = [
 function Dimension({
   label,
   n,
+  unit,
   change,
 }: {
   label: string;
   n: number;
+  unit: Unit;
   change: (v: number) => void;
 }) {
   const [edit, setEdit] = useState<string | null>(null);
   function commit() {
-    if (edit !== null) change(clamp(Math.round(Number(edit) || n), 20, 180));
+    if (edit !== null) change(readLength(edit, unit, n));
     setEdit(null);
   }
   return (
@@ -33,13 +43,16 @@ function Dimension({
       <input
         className="field"
         type="number"
-        min="20"
-        max="180"
-        value={edit ?? n}
+        inputMode="decimal"
+        min={displayLength(20, unit)}
+        max={displayLength(180, unit)}
+        step={unit === "mm" ? 0.01 : 0.001}
+        value={edit ?? displayLength(n, unit)}
         onChange={(e) => {
           setEdit(e.target.value);
           const v = Number(e.target.value);
-          if (v >= 20 && v <= 180) change(Math.round(v));
+          if (v >= displayLength(20, unit) && v <= displayLength(180, unit))
+            change(readLength(e.target.value, unit, n));
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
@@ -51,10 +64,19 @@ function Dimension({
 }
 export default function FoldLab() {
   const [p, set] = useState<Pack>(base),
+    [unit, setUnit] = useState<Unit>("mm"),
+    [loading, setLoading] = useState(false),
     [amount, setAmount] = useState(100),
     [playing, play] = useState(false),
     [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  const request = useRef(0);
+  const from = useRef(0);
+  function cancelLogo() {
+    request.current++;
+    setLoading(false);
+    setError("");
+  }
   const patch = (props: Partial<Pack>) => set((old) => ({ ...old, ...props }));
   useEffect(() => {
     if (!playing) return;
@@ -62,7 +84,8 @@ export default function FoldLab() {
     const start = performance.now();
     function step(now: number) {
       const t = clamp((now - start) / 2200, 0, 1);
-      setAmount(Math.round(50 * (1 - Math.cos(t * Math.PI))));
+      const fraction = from.current + (1 - from.current) * t;
+      setAmount(Math.round(50 * (1 - Math.cos(fraction * Math.PI))));
       if (t === 1) play(false);
       else frame = requestAnimationFrame(step);
     }
@@ -70,11 +93,15 @@ export default function FoldLab() {
     return () => cancelAnimationFrame(frame);
   }, [playing]);
   async function artwork(file: File) {
+    const job = ++request.current;
+    setLoading(true);
     setError("");
+    let bmp: ImageBitmap | undefined;
     try {
       if (file.size > 12000000 || !/^image\/(jpeg|png|webp)$/.test(file.type))
         throw Error();
-      const bmp = await createImageBitmap(file);
+      bmp = await createImageBitmap(file);
+      if (job !== request.current) return;
       const canvas = document.createElement("canvas"),
         scale = Math.min(1, 768 / Math.max(bmp.width, bmp.height));
       canvas.width = Math.max(1, Math.round(bmp.width * scale));
@@ -82,10 +109,13 @@ export default function FoldLab() {
       canvas
         .getContext("2d")!
         .drawImage(bmp, 0, 0, canvas.width, canvas.height);
-      bmp.close();
       patch({ logo: canvas.toDataURL() });
     } catch {
-      setError("Use a PNG, JPG or WebP smaller than 12 MB.");
+      if (job === request.current)
+        setError("Use a PNG, JPG or WebP smaller than 12 MB.");
+    } finally {
+      bmp?.close();
+      if (job === request.current) setLoading(false);
     }
   }
   return (
@@ -93,17 +123,33 @@ export default function FoldLab() {
       slug="foldlab"
       title="Packaging studio"
       tagline="Design a custom box and print its cut pattern to scale."
-      label={p.w + " × " + p.d + " × " + p.h + " mm"}
+      loading={loading}
+      label={
+        [p.w, p.d, p.h].map((v) => displayLength(v, unit)).join(" × ") +
+        " " +
+        unit
+      }
       faces={carton(p, 0)}
       model={previewFaces(p, amount)}
-      note="Glue the narrow seam inside the back. Fold the small side flaps inward first, then tuck the lid tabs behind the back. For paper mockups, allow extra space for thick stock."
+      note={
+        p.shape === "carton"
+          ? "Glue the narrow seam inside the back. Fold the small side flaps inward first, then tuck the lid tabs behind the back. For paper mockups, allow extra space for thick stock."
+          : p.shape === "open"
+            ? "Glue the narrow seam inside the back. Fold the side flaps inward and tuck the base tab inside the back."
+            : "Glue the narrow seam inside the back. Leave both ends open."
+      }
       stageControls={
         <div className="bar">
           <button
             type="button"
             className="tool"
             aria-label={playing ? "Pause folding" : "Play fold animation"}
-            onClick={() => play(!playing)}
+            onClick={() => {
+              if (!playing)
+                from.current =
+                  amount === 100 ? 0 : Math.acos(1 - amount / 50) / Math.PI;
+              play(!playing);
+            }}
           >
             {playing ? <Pause /> : <Play />}
           </button>
@@ -122,22 +168,40 @@ export default function FoldLab() {
         </div>
       }
     >
-      <div className="part">
+      <div className="part" id="structure">
         <div className="tools end">
           <h2>Structure</h2>
-          <button
-            type="button"
-            className="tool"
-            aria-label="Reset design"
-            onClick={() => {
-              set(base);
-              play(false);
-              setAmount(100);
-              setError("");
-            }}
-          >
-            <RotateCcw />
-          </button>
+          <div className="tools">
+            <div className="panes" translate="no">
+              {(["mm", "in"] as const).map((u) => (
+                <button
+                  type="button"
+                  key={u}
+                  aria-pressed={unit === u}
+                  onClick={() => setUnit(u)}
+                >
+                  {u}
+                </button>
+              ))}
+            </div>
+            <a className="tool jump" href="#preview" aria-label="3D preview">
+              <Box />
+            </a>
+            <button
+              type="button"
+              className="tool"
+              aria-label="Reset design"
+              onClick={() => {
+                set(base);
+                setUnit("mm");
+                play(false);
+                setAmount(100);
+                cancelLogo();
+              }}
+            >
+              <RotateCcw />
+            </button>
+          </div>
         </div>
         <div className="panes">
           {(["carton", "open", "sleeve"] as const).map((v, i) => (
@@ -155,13 +219,18 @@ export default function FoldLab() {
           {(["w", "d", "h"] as const).map((f, i) => (
             <Dimension
               key={f}
+              unit={unit}
               label={["Width", "Depth", "Height"][i]}
               n={p[f]}
               change={(v) => patch({ [f]: v })}
             />
           ))}
         </div>
-        <p className="hint">Finished dimensions in millimetres · 20–180 mm</p>
+        <p className="hint">
+          {unit === "mm"
+            ? "Finished dimensions in millimetres · 20–180 mm"
+            : "0.787–7.087 in · 20–180 mm"}
+        </p>
       </div>
       <div className="part">
         <h2>Colour story</h2>
@@ -172,7 +241,9 @@ export default function FoldLab() {
               key={name}
               title={name}
               aria-label={name}
-              aria-pressed={p.stock === stock}
+              aria-pressed={
+                p.stock === stock && p.ink === ink && p.accent === accent
+              }
               style={{
                 background:
                   "linear-gradient(122deg," +
@@ -241,7 +312,11 @@ export default function FoldLab() {
           onClick={() => input.current?.click()}
         >
           <Upload />
-          {p.logo ? "Replace artwork" : "Choose or drop a logo"}
+          {loading
+            ? "Preparing…"
+            : p.logo
+              ? "Replace artwork"
+              : "Choose or drop a logo"}
         </button>
         {error && <p role="alert">{error}</p>}
         {p.logo ? (
@@ -269,7 +344,10 @@ export default function FoldLab() {
             <button
               type="button"
               className="btn"
-              onClick={() => patch({ logo: "" })}
+              onClick={() => {
+                cancelLogo();
+                patch({ logo: "" });
+              }}
             >
               Remove logo
             </button>
@@ -283,6 +361,36 @@ export default function FoldLab() {
             />
             Flower motif
           </label>
+        )}
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={p.customBack}
+            onChange={(e) => patch({ customBack: e.target.checked })}
+          />
+          Custom back
+        </label>
+        {p.customBack && (
+          <>
+            <label>
+              Back heading
+              <input
+                className="field"
+                maxLength={24}
+                value={p.backTitle}
+                onChange={(e) => patch({ backTitle: e.target.value })}
+              />
+            </label>
+            <label>
+              Back detail
+              <input
+                className="field"
+                maxLength={48}
+                value={p.backDetail}
+                onChange={(e) => patch({ backDetail: e.target.value })}
+              />
+            </label>
+          </>
         )}
       </div>
     </Studio>

@@ -10,6 +10,7 @@ import {
   ZoomIn,
   ZoomOut,
   Move3d,
+  SlidersHorizontal,
 } from "lucide-react";
 import { clamp, download } from "./util";
 import { net, project, tiles, savePrint, renderPNG, type Face } from "./paper";
@@ -24,6 +25,7 @@ export function Studio({
   children,
   stageControls,
   note,
+  loading,
 }: {
   slug: string;
   title: string;
@@ -34,6 +36,7 @@ export function Studio({
   children: ReactNode;
   stageControls?: ReactNode;
   note?: string;
+  loading: boolean;
 }) {
   const [flat, setFlat] = useState(false),
     [yaw, setYaw] = useState(-32),
@@ -42,13 +45,20 @@ export function Studio({
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [marks, setMarks] = useState(true),
+    [artwork, setArtwork] = useState(true),
+    [pan, setPan] = useState([0, 0]),
     [size, setSize] = useState("a4");
   const start = useRef<[number, number, number, number] | null>(null);
-  const paper = net(faces, marks),
+  const paper = net(faces, marks, artwork),
     { rows, cols } = tiles(paper.w, paper.h, size);
   const rendered = project(model, yaw, pitch),
     drawing = flat ? paper.svg : rendered;
+  const canPan = flat && zoom > 1;
+  const limit = Math.max(0, 43 * (zoom - 1));
+  const panX = clamp(pan[0], -limit, limit),
+    panY = clamp(pan[1], -limit, limit);
   function reset() {
+    setPan([0, 0]);
     setPitch(23);
     setYaw(-32);
     setZoom(1);
@@ -79,7 +89,7 @@ export function Studio({
           <button
             type="button"
             className="btn"
-            disabled={busy}
+            disabled={busy || loading}
             onClick={() => run("png")}
           >
             <ImageDown />
@@ -88,7 +98,7 @@ export function Studio({
           <button
             type="button"
             className="btn"
-            disabled={busy}
+            disabled={busy || loading}
             onClick={() => run("svg")}
           >
             <FileCode />
@@ -97,7 +107,7 @@ export function Studio({
           <button
             type="button"
             className="btn primary"
-            disabled={busy}
+            disabled={busy || loading}
             onClick={() => run("pdf")}
           >
             <FileDown />
@@ -112,7 +122,7 @@ export function Studio({
       )}
       <div className="deck">
         <div className="work">
-          <div className="card">
+          <div className="card" id="preview">
             <div className="bar">
               <div className="panes">
                 <button
@@ -120,6 +130,7 @@ export function Studio({
                   aria-pressed={!flat}
                   onClick={() => {
                     setFlat(false);
+                    setPan([0, 0]);
                     setZoom(1);
                   }}
                 >
@@ -131,6 +142,7 @@ export function Studio({
                   aria-pressed={flat}
                   onClick={() => {
                     setFlat(true);
+                    setPan([0, 0]);
                     setZoom(1);
                   }}
                 >
@@ -144,7 +156,14 @@ export function Studio({
                   className="tool"
                   aria-label="Zoom out"
                   disabled={zoom <= 0.5}
-                  onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}
+                  onClick={() => {
+                    const next = Math.max(0, limit - 10.75);
+                    setPan([
+                      clamp(panX, -next, next),
+                      clamp(panY, -next, next),
+                    ]);
+                    setZoom((z) => Math.max(0.5, z - 0.25));
+                  }}
                 >
                   <ZoomOut />
                 </button>
@@ -166,21 +185,49 @@ export function Studio({
                 >
                   <RotateCcw />
                 </button>
+                <a
+                  className="tool jump"
+                  href="#structure"
+                  aria-label="Structure"
+                >
+                  <SlidersHorizontal />
+                </a>
               </div>
             </div>
-            <div className={"stage " + (flat ? "plan" : "")}>
+            <div
+              className={
+                "stage " + (flat ? "plan" : "") + (canPan ? " pan-enabled" : "")
+              }
+            >
               <svg
                 tabIndex={0}
                 role="img"
                 aria-label={
                   flat
-                    ? "Flattened printable pattern"
+                    ? canPan
+                      ? "Drag or use arrows to pan"
+                      : "Flattened printable pattern"
                     : "3D model. Drag or use arrows to rotate."
                 }
                 className="scene"
                 onKeyDown={(e) => {
-                  if (flat || !e.key.startsWith("Arrow")) return;
+                  if ((flat && !canPan) || !e.key.startsWith("Arrow")) return;
                   e.preventDefault();
+                  if (canPan) {
+                    const x =
+                      e.key === "ArrowRight"
+                        ? -8
+                        : e.key === "ArrowLeft"
+                          ? 8
+                          : 0;
+                    const y =
+                      e.key === "ArrowDown" ? -8 : e.key === "ArrowUp" ? 8 : 0;
+                    setPan([
+                      clamp(panX + x, -limit, limit),
+                      clamp(panY + y, -limit, limit),
+                    ]);
+                    return;
+                  }
                   if (["ArrowRight", "ArrowLeft"].includes(e.key))
                     setYaw((y) => y + (e.key === "ArrowRight" ? 10 : -10));
                   else
@@ -189,9 +236,15 @@ export function Studio({
                     );
                 }}
                 onPointerDown={(e) => {
-                  if (flat) return;
+                  if ((flat && !canPan) || !e.isPrimary || e.button !== 0)
+                    return;
                   e.currentTarget.setPointerCapture(e.pointerId);
-                  start.current = [e.clientX, e.clientY, yaw, pitch];
+                  start.current = [
+                    e.clientX,
+                    e.clientY,
+                    canPan ? panX : yaw,
+                    canPan ? panY : pitch,
+                  ];
                 }}
                 onPointerMove={(e) => {
                   if (
@@ -200,6 +253,19 @@ export function Studio({
                   )
                     return;
                   const [x, y, a, b] = start.current;
+                  if (canPan) {
+                    const { width, height } =
+                      e.currentTarget.getBoundingClientRect();
+                    setPan([
+                      clamp(a + (100 * (e.clientX - x)) / width, -limit, limit),
+                      clamp(
+                        b + (100 * (e.clientY - y)) / height,
+                        -limit,
+                        limit,
+                      ),
+                    ]);
+                    return;
+                  }
                   setYaw(a + (e.clientX - x) * 0.55);
                   setPitch(clamp(b + (e.clientY - y) * 0.48, -89, 89));
                 }}
@@ -208,8 +274,8 @@ export function Studio({
                 }}
               >
                 <image
-                  x={50 - 43 * zoom + "%"}
-                  y={50 - 43 * zoom + "%"}
+                  x={50 - 43 * zoom + (canPan ? panX : 0) + "%"}
+                  y={50 - 43 * zoom + (canPan ? panY : 0) + "%"}
                   width={86 * zoom + "%"}
                   height={86 * zoom + "%"}
                   preserveAspectRatio="xMidYMid meet"
@@ -227,7 +293,7 @@ export function Studio({
               )}
             </div>
             {flat ? (
-              <div className="bar">
+              <div className={"bar legend" + (marks ? "" : " fold-hidden")}>
                 <b>Cut solid lines</b>
                 <span className="hint">
                   {marks
@@ -251,14 +317,24 @@ export function Studio({
                   {paper.w} × {paper.h} mm pattern
                 </p>
               </div>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={marks}
-                  onChange={(e) => setMarks(e.target.checked)}
-                />
-                Fold lines
-              </label>
+              <div className="tools">
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={marks}
+                    onChange={(e) => setMarks(e.target.checked)}
+                  />
+                  Fold lines
+                </label>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={artwork}
+                    onChange={(e) => setArtwork(e.target.checked)}
+                  />
+                  Artwork
+                </label>
+              </div>
               <div className="panes">
                 {[
                   ["a4", "A4"],

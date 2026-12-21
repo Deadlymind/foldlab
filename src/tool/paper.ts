@@ -47,39 +47,60 @@ export function lines(points: Point[]) {
 export const escapeXML = (s: string) =>
   s
     .replace(/[<>&"']/g, (ch) => "&#" + ch.charCodeAt(0) + ";")
-    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, "");
-export function net(faces: Face[], foldMarks = true) {
+    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]/gu, "");
+const precise = (n: number) => Number(n.toFixed(6));
+export function net(faces: Face[], foldMarks = true, artwork = true) {
   const box = bounds(faces.flatMap((f) => f.poly)),
-    w = Math.ceil(box.w) + 10,
-    h = Math.ceil(box.h) + 10;
+    w = precise(box.w + 10),
+    h = precise(box.h + 10),
+    left = precise(box.x - 5),
+    top = precise(box.y - 5);
+  const edges = new Set<string>();
   let parts = "",
     cuts = "",
     scores = "";
   for (const f of faces) {
-    parts +=
-      '<polygon points="' +
-      lines(f.poly) +
-      '" fill="' +
-      f.fill +
-      '"/>' +
-      (f.art || "");
+    if (artwork)
+      parts +=
+        '<g data-panel="' +
+        f.id +
+        '"><polygon points="' +
+        lines(f.poly) +
+        '" fill="' +
+        f.fill +
+        '"/>' +
+        (f.art || "") +
+        "</g>";
     f.poly.forEach(([x, y], i) => {
       const [u, v] = f.poly[(i + 1) % f.poly.length];
-      const path = "M" + x + " " + y + "L" + u + " " + v;
-      if (f.folds?.includes(i)) scores += path;
-      else cuts += path;
+      const a = precise(x) + " " + precise(y);
+      const b = precise(u) + " " + precise(v);
+      const key = [a, b].sort().join("|");
+      if (edges.has(key)) return;
+      edges.add(key);
+      const path = "M" + a + "L" + b;
+      if (f.folds?.includes(i)) {
+        if (foldMarks) scores += path;
+      } else cuts += path;
     });
   }
+  // Light dashes remain visible on dark stock without a second score path.
+  const stock = parseInt(faces[0].fill.slice(1), 16);
+  const brightness =
+    (stock >> 16) * 0.299 +
+    ((stock >> 8) & 255) * 0.587 +
+    (stock & 255) * 0.114;
+  const scoreColour = artwork && brightness < 130 ? "#c8e2ff" : "#18418b";
   const marking =
-    '<path d="' +
+    '<path id="cut" d="' +
     cuts +
     '" stroke="#1f2330" stroke-width="0.22" fill="none"/>' +
     (foldMarks
-      ? '<path d="' +
+      ? '<path id="score" d="' +
         scores +
-        '" stroke="white" stroke-width=".35" fill="none"/><path d="' +
-        scores +
-        '" stroke="#365aac" stroke-width=".26" stroke-dasharray="1.4 1" fill="none"/>'
+        '" stroke="' +
+        scoreColour +
+        '" stroke-width=".26" stroke-dasharray="1.4 1" fill="none"/>'
       : "");
   const svg =
     '<svg xmlns="http://www.w3.org/2000/svg" width="' +
@@ -87,9 +108,9 @@ export function net(faces: Face[], foldMarks = true) {
     'mm" height="' +
     h +
     'mm" viewBox="' +
-    (box.x - 5) +
+    left +
     " " +
-    (box.y - 5) +
+    top +
     " " +
     w +
     " " +
@@ -98,7 +119,7 @@ export function net(faces: Face[], foldMarks = true) {
     parts +
     marking +
     "</svg>";
-  return { svg, w, h };
+  return { svg, w, h, left, top, parts, cuts, scores };
 }
 export function project(faces: Face[], yaw: number, pitch: number) {
   const list = faces
@@ -162,15 +183,15 @@ export function tiles(w: number, h: number, size: string) {
         ? [215.9, 279.4]
         : [w + 14, h + 20];
   const plan = (width: number, height: number) => {
-    const dx = width - 14,
-      dy = height - 20;
+    const dx = precise(width - 14),
+      dy = precise(height - 20);
     return {
       width,
       height,
       dx,
       dy,
-      cols: Math.ceil(w / dx),
-      rows: Math.ceil(h / dy),
+      cols: Math.ceil(precise(w / dx)),
+      rows: Math.ceil(precise(h / dy)),
     };
   };
   const x = plan(a, b),
@@ -182,46 +203,55 @@ export async function savePrint(
   size: string,
   name: string,
 ) {
-  const { w, h, svg } = result;
-  const { PDFDocument, rgb } = await import("pdf-lib");
+  const { w, h, parts, cuts, scores, left, top } = result;
+  const {
+    PDFDocument,
+    rgb,
+    pushGraphicsState,
+    popGraphicsState,
+    rectangle,
+    clip,
+    endPath,
+  } = await import("pdf-lib");
   const pdf = await PDFDocument.create();
-  const { width, height, dx, dy, cols, rows } = tiles(w, h, size);
+  const { width, height, cols, rows } = tiles(w, h, size);
   const mm = 72 / 25.4;
-  const im = await svgImage(
-    svg.replace(
-      'width="' + w + 'mm" height="' + h + 'mm"',
-      'width="' + w * 10 + '" height="' + h * 10 + '"',
-    ),
-  );
   for (let row = 0; row < rows; row++)
     for (let col = 0; col < cols; col++) {
       const page = pdf.addPage([width * mm, height * mm]);
-      const cw = Math.min(w - col * dx, dx),
-        ch = Math.min(h - row * dy, dy);
-      const canvas = document.createElement("canvas");
-      const factor = Math.min(11.8, Math.sqrt(15_000_000 / (cw * ch)));
-      canvas.width = Math.round(cw * factor);
-      canvas.height = Math.round(ch * factor);
-      const ctx = canvas.getContext("2d")!;
-      ctx.fillStyle = "white";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(
-        im,
-        col * dx * 10,
-        row * dy * 10,
-        cw * 10,
-        ch * 10,
-        0,
-        0,
-        canvas.width,
-        canvas.height,
-      );
-      const png = await pdf.embedPng(
-        await (await raster(canvas)).arrayBuffer(),
-      );
+      const cw = w / cols,
+        ch = h / rows;
+      const originX = left + col * cw,
+        originY = top + row * ch;
       const x = 7 * mm,
         y = (height - 7 - ch) * mm;
-      page.drawImage(png, { x, y, width: cw * mm, height: ch * mm });
+      // Render only the active tile, preserving the physical position of
+      // every edge even when the bitmap must use rounded pixel dimensions.
+      if (parts) {
+        const canvas = document.createElement("canvas");
+        const factor = Math.min(300 / 25.4, Math.sqrt(12_000_000 / (cw * ch)));
+        canvas.width = Math.ceil(cw * factor);
+        canvas.height = Math.ceil(ch * factor);
+        const tile =
+          '<svg xmlns="http://www.w3.org/2000/svg" width="' +
+          canvas.width +
+          '" height="' +
+          canvas.height +
+          '" preserveAspectRatio="none" viewBox="' +
+          [originX, originY, cw, ch].join(" ") +
+          '">' +
+          parts +
+          "</svg>";
+        const ctx = canvas.getContext("2d")!;
+        ctx.fillStyle = "white";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(await svgImage(tile), 0, 0);
+        const png = await pdf.embedPng(
+          await (await raster(canvas)).arrayBuffer(),
+        );
+        canvas.width = canvas.height = 0;
+        page.drawImage(png, { x, y, width: cw * mm, height: ch * mm });
+      }
       if (cols * rows > 1)
         page.drawRectangle({
           x,
@@ -231,6 +261,36 @@ export async function savePrint(
           borderWidth: 0.4,
           borderColor: rgb(0.77, 0.78, 0.8),
         });
+      page.pushOperators(
+        pushGraphicsState(),
+        rectangle(x, y, cw * mm, ch * mm),
+        clip(),
+        endPath(),
+      );
+      const position = {
+        x: x - originX * mm,
+        y: y + (ch + originY) * mm,
+        scale: mm,
+      };
+      page.drawSvgPath(cuts, {
+        ...position,
+        borderColor: rgb(0.12, 0.14, 0.19),
+        borderWidth: 0.22,
+      });
+      if (scores) {
+        page.drawSvgPath(scores, {
+          ...position,
+          borderColor: rgb(1, 1, 1),
+          borderWidth: 0.35,
+        });
+        page.drawSvgPath(scores, {
+          ...position,
+          borderColor: rgb(0.21, 0.35, 0.67),
+          borderWidth: 0.26,
+          borderDashArray: [1.4, 1],
+        });
+      }
+      page.pushOperators(popGraphicsState());
       page.drawText(
         name + "   /   " + (col + 1) + "," + (row + 1) + "   /   100%",
         { x, y: 7 * mm, size: 7 },
