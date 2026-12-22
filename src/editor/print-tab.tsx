@@ -151,7 +151,7 @@ function TextSettings({ item, surface, writing }: { item: TextItem; surface: Sur
       <Check label={t("Fill the width of the panel")} checked={item.fill} onChange={(on) => set({ fill: on }, "fill")}>
         {t("Every line gets wider or narrower until it fits.")}
       </Check>
-      <Slider label={t("Size")} suffix="pt" value={Math.round(item.size * unitSize * 10) / 10} range={range} curved onChange={(size) => set({ size: Math.round(effective({ ...item, size: size / unitSize }, surface, bench) * 10_000) / 10_000 }, "size")} />
+      <Slider label={t("Size")} suffix={t("pt")} value={Math.round(item.size * unitSize * 10) / 10} range={range} curved onChange={(size) => set({ size: Math.round(effective({ ...item, size: size / unitSize }, surface, bench) * 10_000) / 10_000 }, "size")} />
       <Choice label={t("Weight")} value={item.weight} options={weights.map(({ value, name }) => ({ value, name: t(name) }))} onChange={(weight) => set({ weight }, "weight")} />
       {!item.fill && <Slider label={t("Letter width")} suffix="%" value={item.stretch} range={[62.5, 125]} step={12.5} onChange={(value) => set({ stretch: widthsOf.reduce((best, one) => (Math.abs(one - value) < Math.abs(best - value) ? one : best)) }, "stretch")} />}
       {lines > 1 && !item.fill && <Choice label={t("Lines")} value={item.align} options={aligns.map(({ value, name }) => ({ value, name: t(name) }))} onChange={(align) => set({ align }, "align")} />}

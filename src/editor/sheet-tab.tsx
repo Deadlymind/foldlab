@@ -10,6 +10,7 @@ import { useBench } from "./bench";
 import type { Exporter } from "./use-export";
 
 const largestSheet = 3000;
+const nameOf = ({ name, width, height }: (typeof sheets)[number]): string => name ?? sizeText([width, height]);
 const same = (a: Pick<Sheet, "width" | "height">, b: Pick<Sheet, "width" | "height">) => Math.max(a.width, a.height) === Math.max(b.width, b.height) && Math.min(a.width, a.height) === Math.min(b.width, b.height);
 
 /** What it takes to make this many boxes: how much board, how much of it is wasted, how far the knife travels. */
@@ -36,7 +37,7 @@ export function SheetTab({ found, late, exporter }: { found: Nest | undefined; l
           <p>{t("This box does not fit on the sheet. It needs at least {size}.", { size: sizeText([found.needs.width, found.needs.height], unit) })}</p>
           {larger ? (
             <button type="button" className="quiet-button" onClick={() => set({ width: larger.width, height: larger.height })}>
-              {t("Use {name}", { name: larger.name })}
+              {t("Use {name}", { name: nameOf(larger) })}
             </button>
           ) : (
             found.needs.width <= largestSheet && (
@@ -95,16 +96,16 @@ export function SheetTab({ found, late, exporter }: { found: Nest | undefined; l
         <label htmlFor="sheet-size">{t("Sheet")}</label>
         <select
           id="sheet-size"
-          value={preset?.name ?? ""}
+          value={preset ? sheets.indexOf(preset) : ""}
           onChange={(event) => {
-            const next = sheets.find((one) => one.name === event.currentTarget.value);
+            const next = sheets[Number(event.currentTarget.value)];
             if (next) set({ width: next.width, height: next.height });
           }}
         >
           {!preset && <option value="">{t("Your own size")}</option>}
-          {sheets.map(({ name }) => (
-            <option key={name} value={name}>
-              {t(name)}
+          {sheets.map((one, index) => (
+            <option key={nameOf(one)} value={index}>
+              {nameOf(one)}
             </option>
           ))}
         </select>

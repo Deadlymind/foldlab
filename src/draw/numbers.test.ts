@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setDictionary } from "@/i18n";
-import { count, inUnit, length, readLength, readNumber, sizeText } from "./numbers";
+import { count, inUnit, length, readLength, readNumber, sizeText, unitName } from "./numbers";
 
 afterEach(() => setDictionary("en", {}));
 const side = [15, 600] as const;
@@ -20,6 +20,17 @@ describe("numbers that are shown", () => {
   it("keep a size on one line", () => {
     expect(sizeText([62, 34.25, 88])).toBe("62\u00a0×\u00a034.3\u00a0×\u00a088\u00a0mm");
     expect(sizeText([25.4, 63.5], "in")).toBe("1\u00a0×\u00a02.5\u00a0in");
+  });
+  it("name their unit in the language of the reader", () => {
+    setDictionary("ru", { "{size} mm": "{size} мм" });
+    expect([sizeText([62, 88.5]), unitName("mm"), unitName("in")]).toEqual(["62\u00a0×\u00a088,5\u00a0мм", "мм", "in"]);
+    expect(readLength("62,5 мм", "in", side)).toBe(62.5);
+    expect(readLength("62,5 mm", "in", side)).toBe(62.5);
+  });
+  it("stay in one piece between words that run from right to left", () => {
+    setDictionary("ar", { "{size} mm": "{size} مم" });
+    expect(sizeText([62, 88])).toBe("\u2068" + "62\u00a0×\u00a088\u00a0مم" + "\u2069");
+    expect(readLength("62 مم", "mm", side)).toBe(62);
   });
 });
 

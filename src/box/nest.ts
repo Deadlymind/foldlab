@@ -175,11 +175,12 @@ export function nest(blank: Blank, lines: Lines, sheet: Sheet, grams: number): N
   };
 }
 
-export const sheets = [
+/** Sheets that one can buy. Paper has names, board goes by its size. */
+export const sheets: readonly { name?: string; width: number; height: number }[] = [
   { name: "A4", width: 297, height: 210 },
   { name: "A3", width: 420, height: 297 },
-  { name: "500 × 350 mm", width: 500, height: 350 },
-  { name: "700 × 500 mm", width: 700, height: 500 },
-  { name: "1000 × 700 mm", width: 1000, height: 700 },
-  { name: "1200 × 800 mm", width: 1200, height: 800 },
-] as const;
+  { width: 500, height: 350 },
+  { width: 700, height: 500 },
+  { width: 1000, height: 700 },
+  { width: 1200, height: 800 },
+];

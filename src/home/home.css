@@ -107,10 +107,10 @@
   pointer-events: auto;
 }
 .hero-inside p {
-  font-size: clamp(1.8rem, 3.7cqw, 4rem);
+  font-size: calc(clamp(1.8rem, 3.7cqw, 4rem) * var(--large));
   font-stretch: 62%;
   font-weight: 800;
-  line-height: 0.98;
+  line-height: calc(0.98 + var(--air));
   text-wrap: balance;
 }
 .hero-inside a {
@@ -414,10 +414,10 @@ html[dir="rtl"] :is(.hero-fold, .hero-words, .hero-inside, .hero-steps) {
   --side-colour: var(--board-inside);
 }
 .kinds strong {
-  font-size: 1.75rem;
+  font-size: calc(1.75rem * var(--large));
   font-stretch: 62%;
   font-weight: 800;
-  line-height: 1;
+  line-height: calc(1 + var(--air));
 }
 .kinds a:is(:hover, :focus-visible) strong {
   text-decoration: underline dashed 2px var(--score);
@@ -515,10 +515,10 @@ html[dir="rtl"] :is(.hero-fold, .hero-words, .hero-inside, .hero-steps) {
   align-self: center;
 }
 .files-layers dt {
-  font-size: 1.5rem;
+  font-size: max(1.2rem, calc(1.5rem * var(--large)));
   font-stretch: 62%;
   font-weight: 800;
-  line-height: 1.1;
+  line-height: calc(1.1 + var(--air));
 }
 .files-layers dd {
   margin: 2px 0 0;

@@ -11,7 +11,7 @@
   font-size: 1rem;
 }
 .bench :is(h2, h3) {
-  line-height: 1.05;
+  line-height: calc(1.05 + var(--air));
 }
 
 /* The bar */
@@ -273,8 +273,9 @@ html[dir="rtl"] .panes > section {
 }
 .flat-half {
   flex: 0 0 var(--share);
+  container: flat / inline-size;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr);
 }
 .box-half {
   flex: 1 1 0;
@@ -678,7 +679,7 @@ html[dir="rtl"] .panes > section {
   gap: 4px;
 }
 .settings-head h2 {
-  font-size: 2rem;
+  font-size: calc(2rem * var(--large));
 }
 .settings-head p {
   color: var(--quiet);
@@ -1368,7 +1369,7 @@ p.warning,
   padding: 18px 12px 12px 24px;
 }
 .export h2 {
-  font-size: 2.4rem;
+  font-size: calc(2.4rem * var(--large));
 }
 .export header .icon-button {
   position: absolute;
@@ -1525,6 +1526,38 @@ p.warning,
     grid-template-columns: repeat(4, 176px);
   }
 }
+@media (max-width: 800px) {
+  .kind-choice {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 560px) {
+  /* However narrow the crease makes the pattern's half, what stands at its foot stays whole. */
+  @container flat (max-width: 372px) {
+    .foot-button {
+      justify-content: center;
+      min-width: 44px;
+      padding: 0;
+    }
+    .foot-word,
+    .foot-zoom .icon-button:last-child:disabled {
+      display: none;
+    }
+  }
+  @container flat (max-width: 292px) {
+    .pattern-foot {
+      gap: 2px;
+      padding-inline: 8px 4px;
+    }
+    .pattern-foot .choice-row label {
+      min-width: 40px;
+      padding-inline: 4px;
+    }
+    .foot-zoom {
+      display: none;
+    }
+  }
+}
 @media (max-width: 1199px) {
   .bench {
     grid-template-columns: minmax(0, 1fr) 304px;
@@ -1563,7 +1596,7 @@ p.warning,
 }
 
 /* In one hand */
-@media (max-width: 699px) {
+@media (max-width: 559px), (max-width: 699px) and (min-height: 501px) {
   .bench {
     grid-template: "bar" auto "sides" auto "panes" minmax(0, 1fr) "inspector" auto / minmax(0, 1fr);
     min-height: 420px;
@@ -1745,7 +1778,8 @@ p.warning,
     top: -10px;
     display: inline-grid;
     justify-self: end;
-    margin: -10px -8px -54px 0;
+    margin-block: -10px -54px;
+    margin-inline: 0 -8px;
     background: var(--ground);
   }
   .bench[data-open] :is(.sides, .phone-measures, .pattern-foot) {
@@ -1758,7 +1792,7 @@ p.warning,
     padding-inline-end: 40px;
   }
   .settings-head h2 {
-    font-size: 1.8rem;
+    font-size: calc(1.8rem * var(--large));
   }
 
   .flap {
@@ -1803,7 +1837,7 @@ p.warning,
     padding: 14px 56px 8px 16px;
   }
   .export h2 {
-    font-size: 2rem;
+    font-size: calc(2rem * var(--large));
   }
   .formats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1862,5 +1896,159 @@ p.warning,
 @media (max-width: 379px) {
   .bench-bar .bar-send {
     display: none;
+  }
+}
+
+/*
+  A phone that is held sideways: pattern and box stay side by side, the tabs
+  stand at the edge, and the settings open over the box.
+*/
+@media (min-width: 560px) and (max-width: 1000px) and (max-height: 500px) {
+  .bench {
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-height: 250px;
+  }
+  .bench-bar {
+    min-height: 48px;
+    padding-block: 2px;
+  }
+  .crease {
+    display: none;
+  }
+  .flat-half {
+    flex-basis: 54%;
+  }
+  html[dir="rtl"] .panes {
+    flex-direction: row-reverse;
+  }
+  .pattern-foot,
+  .sheet-pane figcaption {
+    min-height: 46px;
+    padding-block: 1px;
+  }
+  .sheet-frame {
+    padding: 10px;
+  }
+  .box-fold {
+    padding: 0 14px 2px;
+  }
+  /* The instruction is still read out. */
+  .box-fold .fold-step {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .inspector {
+    position: relative;
+    z-index: 4;
+    display: block;
+  }
+  .tabs {
+    grid-template: repeat(4, minmax(0, 1fr)) / 76px;
+    height: 100%;
+    padding: 0;
+    padding-inline-end: env(safe-area-inset-right);
+  }
+  .tabs button {
+    min-height: 44px;
+    padding: 4px;
+    font-size: 0.8125rem;
+  }
+  .tabs button[aria-selected="true"] {
+    border-radius: 0;
+    border-start-end-radius: 14px;
+    border-end-end-radius: 14px;
+  }
+  .inspector:not([data-open]) .tabs button {
+    background: none;
+  }
+  .settings {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 100%;
+    display: none;
+    width: clamp(250px, 41vw, 350px);
+    padding: 16px 16px 24px;
+    border-inline-start: 1px solid var(--line);
+    background: var(--ground);
+  }
+  .inspector[data-open] .settings {
+    display: grid;
+  }
+  .settings-close {
+    position: sticky;
+    z-index: 4;
+    top: -10px;
+    display: inline-grid;
+    justify-self: end;
+    margin-block: -10px -54px;
+    margin-inline: 0 -8px;
+    background: var(--ground);
+  }
+  .settings-head {
+    padding-inline-end: 44px;
+  }
+  .settings-head h2 {
+    font-size: calc(1.6rem * var(--large));
+  }
+  .frame[data-place="editor"] .k-toasts {
+    bottom: 56px;
+  }
+
+  .export {
+    width: 100vw;
+    height: 100dvh;
+  }
+  .export-inner {
+    grid-template: "head head head" auto "formats look options" minmax(0, 1fr) "foot foot foot" auto / 176px minmax(0, 1fr) 260px;
+  }
+  .export header {
+    padding: 8px 60px 8px 20px;
+  }
+  .export h2 {
+    font-size: calc(1.6rem * var(--large));
+  }
+  .formats label {
+    padding: 9px 10px 9px 20px;
+  }
+  .formats strong {
+    font-size: 1rem;
+  }
+  .formats small {
+    display: none;
+  }
+  .export-look {
+    padding: 12px;
+  }
+  .look {
+    gap: 8px;
+  }
+  .export-options {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    max-height: none;
+    padding: 6px 16px;
+  }
+  .export footer {
+    padding: 8px 16px;
+  }
+}
+/* Its bar has no room for names. */
+@media (min-width: 560px) and (max-width: 760px) and (max-height: 500px) {
+  .bar-word,
+  .bar-more {
+    display: none;
+  }
+  .bar-button {
+    justify-content: center;
+    min-width: 44px;
+    padding: 0 6px;
+  }
+  .bar-send {
+    font-size: 0;
+    gap: 0;
   }
 }

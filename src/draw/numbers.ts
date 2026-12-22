@@ -1,6 +1,6 @@
 // Numbers the way the reader writes and types them. The figures are always the
 // ones that stand on the drawing, whatever the language.
-import { locale, t } from "@/i18n";
+import { locale, rtl, t } from "@/i18n";
 
 const written = (value: number, digits: number, useGrouping: boolean): string =>
   // Nothing is written as minus nothing.
@@ -14,8 +14,14 @@ export type Unit = "mm" | "in";
 export const perUnit = { mm: 1, in: 25.4 } as const;
 /** A length in the unit that people chose, without the name of the unit. */
 export const inUnit = (value: number, unit: Unit, digits = unit === "in" ? 3 : 1): string => length(value / perUnit[unit], digits);
-/** Width, height and depth. They stay on one line. */
-export const sizeText = (values: readonly number[], unit: Unit = "mm"): string => t("{size} {unit}", { size: values.map((value) => inUnit(value, unit, unit === "in" ? 2 : 1)).join(" × "), unit }).replaceAll(" ", "\u00a0");
+const withUnit = (size: string, unit: Unit): string => (unit === "in" ? t("{size} in", { size }) : t("{size} mm", { size }));
+/** What stands behind a length: mm, or what the language of the reader has for it. */
+export const unitName = (unit: Unit): string => withUnit("", unit).trim();
+/** Width, height and depth. They stay on one line, and in one piece among words that run from right to left. */
+export const sizeText = (values: readonly number[], unit: Unit = "mm"): string => {
+  const text = withUnit(values.map((value) => inUnit(value, unit, unit === "in" ? 2 : 1)).join(" × "), unit).replaceAll(" ", "\u00a0");
+  return rtl() ? `\u2068${text}\u2069` : text;
+};
 
 /** Figures of other scripts and wide ones, and signs that only look different. */
 const plain = (typed: string): string =>
@@ -53,16 +59,13 @@ function meanings(typed: string, fine: boolean): number[] {
 }
 const fitting = (values: readonly number[], [low, high]: readonly [number, number]): number | undefined => values.find((value) => value >= low - 1e-6 && value <= high + 1e-6) ?? values[0];
 
-const named: readonly (readonly [RegExp, number])[] = [
-  [/\s*mm$/i, 1],
-  [/\s*cm$/i, 10],
-  [/\s*(in|inch|inches|"|''|\u201d|\u2032\u2032)$/i, perUnit.in],
-];
+const names: readonly (readonly [string, number])[] = [["mm", 1], ["cm", 10], ...["in", "inch", "inches", '"', "''", "\u201d", "\u2032\u2032"].map((name) => [name, perUnit.in] as const)];
 /** Reads what was typed into a field for lengths, and gives millimetres. "5 cm" and "2 1/2 in" are understood whatever the field shows. */
 export function readLength(typed: string, unit: Unit, range: readonly [number, number]): number | undefined {
-  const text = plain(typed);
-  const [name, long] = named.find(([one]) => one.test(text)) ?? [/$/, perUnit[unit]];
-  return fitting(meanings(text.replace(name, ""), long > 1).map((value) => value * long), range);
+  const text = plain(typed).toLowerCase();
+  const own = (["mm", "in"] as const).map((one) => [plain(unitName(one)).toLowerCase(), perUnit[one]] as const);
+  const [name, long] = [...own, ...names].find(([one]) => one && text.endsWith(one)) ?? ["", perUnit[unit]];
+  return fitting(meanings(text.slice(0, text.length - name.length).trim(), long > 1).map((value) => value * long), range);
 }
 /** Reads a number that is no length. What stands behind the field may be typed along. */
 export function readNumber(typed: string, range: readonly [number, number], suffix = ""): number | undefined {

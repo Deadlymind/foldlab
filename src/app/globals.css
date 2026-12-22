@@ -26,6 +26,9 @@
   --ink: #2b1a0f;
   --header: 68px;
   --side: clamp(16px, 4vw, 64px);
+  /* How large headings are, and how much more air their lines need. See the scripts below. */
+  --large: 1;
+  --air: 0;
   --print-font: var(--font-archivo), "Loadout Script", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
   --k-paper: var(--surface);
   --k-ink: var(--text);
@@ -123,6 +126,7 @@ body {
   font-size: 17px;
   line-height: 1.5;
   font-weight: 420;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
 }
 :is(.on-board, .on-kraft, .on-ink, .on-paper, .frame) {
@@ -142,36 +146,43 @@ canvas {
 h1,
 h2 {
   font-stretch: 62%;
-  line-height: 0.94;
+  line-height: calc(0.94 + var(--air));
   letter-spacing: -0.008em;
 }
 h1 {
-  font-size: clamp(3rem, 1.7rem + 5.6vw, 7rem);
+  font-size: calc(clamp(3rem, 1.7rem + 5.6vw, 7rem) * var(--large));
 }
 h2 {
-  font-size: clamp(2.7rem, 1.7rem + 4.4vw, 6rem);
+  font-size: calc(clamp(2.7rem, 1.7rem + 4.4vw, 6rem) * var(--large));
 }
 h3 {
   font-size: 1.5rem;
   font-stretch: 75%;
-  line-height: 1.1;
+  line-height: calc(1.1 + var(--air));
 }
 /* Scripts that Archivo does not have stand wider and taller. */
-html:is([lang="ru"], [lang="uk"], [lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"], [lang="ja"], [lang="ko"], [lang="zh"], [lang="th"], [lang="el"]) {
-  h1 {
-    font-size: clamp(2.3rem, 1.5rem + 3.6vw, 4.9rem);
-    line-height: 1.14;
-  }
-  h2 {
-    font-size: clamp(2.1rem, 1.4rem + 2.8vw, 4.1rem);
-    line-height: 1.16;
-  }
+html:is([lang="ru"], [lang="uk"], [lang="ja"], [lang="ko"], [lang="zh"]) {
+  --large: 0.74;
+  --air: 0.2;
+}
+html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) {
+  --large: 0.76;
+  --air: 0.3;
 }
 /* Latin words and figures between them keep the type of the rest. The id outweighs the rules that come with the languages. */
 html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) {
   :is(body, #content),
   :is(#content, .top, .bottom) :is(h1, h2, h3, h4, p, a, button, summary, select, input, textarea, label, dt, dd, th, td) {
     font-family: var(--print-font);
+  }
+  #content :is(h1, h2, h3, summary) {
+    line-height: 1.28;
+  }
+  #content :is(p, dt, dd) {
+    line-height: 1.5;
+  }
+  #content :is(button, label, select, input, textarea) {
+    line-height: 1.35;
   }
 }
 p,
@@ -270,6 +281,9 @@ main:focus-visible {
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
+}
+.button > svg {
+  flex: none;
 }
 .button::after {
   content: "";
@@ -478,6 +492,12 @@ html:not(.dark) .only-dark,
   .brand img {
     width: 30px;
     height: 30px;
+  }
+}
+/* A phone that is held sideways has no height to spare. */
+@media (max-height: 500px) and (max-width: 1000px) {
+  :root {
+    --header: 50px;
   }
 }
 @media (max-width: 420px) {

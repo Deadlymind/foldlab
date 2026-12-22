@@ -67,15 +67,13 @@ export function BoardTab() {
             <button type="button" aria-pressed={one.id === now?.id} onClick={() => change((before) => onBoard(before, one))}>
               <Edge board={one.board} />
               <strong>{t(one.name)}</strong>
-              <small>
-                {length(one.board, 2)} mm, {t("{grams} g/m²", { grams: one.weight })}
-              </small>
+              <small>{t("{thickness} mm, {grams} g/m²", { thickness: length(one.board, 2), grams: one.weight })}</small>
             </button>
           </li>
         ))}
       </ul>
       <Slider label={t("Thickness")} unit="mm" value={design.board} range={[thinnest, thickest]} step={0.05} curved onChange={(board) => change((before) => onBoard(before, { board: Math.round(board * 100) / 100, weight: before.weight, inside: before.inside }), "thickness")} />
-      <Slider label={t("Weight of the board")} suffix="g/m²" value={design.weight} range={[40, 3000]} slide={[80, 1200]} step={10} onChange={(weight) => change((before) => ({ ...before, weight: Math.round(weight) }), "weight")} />
+      <Slider label={t("Weight of the board")} suffix={t("g/m²")} value={design.weight} range={[40, 3000]} slide={[80, 1200]} step={10} onChange={(weight) => change((before) => ({ ...before, weight: Math.round(weight) }), "weight")} />
       <dl className="facts">
         <div>
           <dt>{t("Room inside")}</dt>

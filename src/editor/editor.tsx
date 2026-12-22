@@ -59,7 +59,7 @@ function PatternFoot({ zoom, onZoom, unit, onUnit, shown, onShown }: { zoom: num
         face={
           <>
             <SlidersHorizontal size={18} aria-hidden="true" />
-            {t("Show")}
+            <span className="foot-word">{t("Show")}</span>
           </>
         }
       >

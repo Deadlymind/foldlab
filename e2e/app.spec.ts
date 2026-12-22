@@ -97,6 +97,23 @@ async function saved(page: Page, act: () => Promise<unknown>): Promise<{ name: s
   const [file] = await Promise.all([page.waitForEvent("download", { timeout: 40_000 }), act()]);
   return { name: file.suggestedFilename(), bytes: readFileSync(await file.path()) };
 }
+/** Controls that stand partly outside of their part of the workspace, where nobody can see or press them. */
+async function cutOff(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const found = new Set<string>();
+    for (const part of document.querySelectorAll(".flat-half, .box-half, .bench-bar, .tabs, .export footer, .export header")) {
+      const room = part.getBoundingClientRect();
+      if (!room.width) continue;
+      const low = Math.min(room.bottom, window.innerHeight);
+      for (const control of part.querySelectorAll("button:not(.hold), label, .crease-range, .measure-field, .ruler-grip")) {
+        const box = control.getBoundingClientRect();
+        if (!box.width || control.closest(".flap") || !control.checkVisibility({ visibilityProperty: true })) continue;
+        if (box.left < room.left - 1 || box.right > room.right + 1 || box.top < room.top - 1 || box.bottom > low + 1) found.add(`${part.className}: ${control.getAttribute("aria-label") ?? control.textContent} ${[box.left, box.top, box.right, box.bottom].map(Math.round)} in ${[room.left, room.top, room.right, low].map(Math.round)}`);
+      }
+    }
+    return [...found].slice(0, 12);
+  });
+}
 /** What a screen reader or a keyboard would stumble over. */
 async function flaws(page: Page, part: string): Promise<string[]> {
   const { violations } = await new AxeBuilder({ page }).include(part).analyze();
@@ -249,6 +266,32 @@ test.describe("the workspace", () => {
     await page.mouse.up();
     await page.waitForTimeout(400);
     await shoot(page, "app-editor-turned");
+  });
+
+  test("gives either half more room when the crease is pulled", async ({ page }) => {
+    await page.setViewportSize(sizes.desktop);
+    await openEditor(page);
+    const crease = page.getByRole("separator", { name: "Room for the pattern" });
+    const width = async () => Math.round((await page.locator(".flat-half").boundingBox())?.width ?? 0);
+    const before = await width();
+    const line = await crease.boundingBox();
+    if (!line) throw new Error("There is no crease.");
+    await page.mouse.move(line.x + line.width / 2, line.y + 300);
+    await page.mouse.down();
+    await page.mouse.move(20, line.y + 300, { steps: 6 });
+    await page.mouse.up();
+    expect(await width()).toBeLessThan(before * 0.6);
+    await page.waitForTimeout(700);
+    await shoot(page, "app-editor-narrow-pattern");
+    expect([...(await cutOff(page)), ...(await cramped(page))]).toEqual([]);
+    await crease.focus();
+    for (let index = 0; index < 26; index += 1) await page.keyboard.press("ArrowRight");
+    expect(await width()).toBeGreaterThan(before * 1.3);
+    await page.waitForTimeout(700);
+    await shoot(page, "app-editor-narrow-box");
+    expect([...(await cutOff(page)), ...(await cramped(page))]).toEqual([]);
+    await crease.dblclick();
+    expect(await width()).toBe(before);
   });
 
   test("colours the box and chooses its board", async ({ page }) => {
@@ -444,7 +487,8 @@ test.describe("files", () => {
     await shoot(page, "app-editor-picture");
     await input.setInputFiles({ name: "broken.png", mimeType: "image/png", buffer: Buffer.from("not a picture") });
     await expect(page.getByText(/broken.png could not be read/)).toBeVisible();
-    // Notices leave the control for folding free.
+    // Notices leave the control for folding free, once they have risen to their place.
+    await page.waitForTimeout(400);
     const [notice, control] = [await page.locator(".k-toast").last().boundingBox(), await page.locator(".box-fold").boundingBox()];
     expect((notice?.y ?? 0) + (notice?.height ?? 0)).toBeLessThanOrEqual(control?.y ?? 0);
     await input.setInputFiles({ name: "order.json", mimeType: "application/json", buffer: Buffer.from('{"id": 7}') });
@@ -554,6 +598,36 @@ test.describe("in one hand", () => {
   });
 });
 
+test("works on a phone that is held sideways", async ({ browser }) => {
+  test.slow();
+  for (const [width, height] of [[844, 390], [667, 375]] as const) {
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
+    const page = await context.newPage();
+    const problems = watch(page);
+    const name = `app-sideways-${width}`;
+    await openEditor(page);
+    await page.waitForTimeout(500);
+    await shoot(page, name);
+    expect([...(await cutOff(page)), ...(await cramped(page)), ...(await overflow(page))]).toEqual([]);
+    await hold(page, "Spare time on Front").tap();
+    await page.getByLabel("Words").fill("Sideways");
+    await expect(printed(page, "Sideways")).toHaveCount(1);
+    await page.waitForTimeout(400);
+    await shoot(page, `${name}-text`);
+    expect(await cutOff(page)).toEqual([]);
+    await page.getByRole("button", { name: "Close the settings" }).tap();
+    await tab(page, "Sheet").tap();
+    await page.waitForTimeout(500);
+    await shoot(page, `${name}-sheet`);
+    await page.getByRole("button", { name: "Other files and options" }).tap();
+    await page.waitForTimeout(500);
+    await shoot(page, `${name}-export`);
+    expect([...(await cutOff(page)), ...(await cramped(page))]).toEqual([]);
+    expect(problems).toEqual([]);
+    await context.close();
+  }
+});
+
 test("holds in windows of other sizes", async ({ page }) => {
   test.slow();
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -570,19 +644,19 @@ test("holds in windows of other sizes", async ({ page }) => {
   }
 });
 
-test("has room for words that are much longer", async ({ page }) => {
-  test.setTimeout(240_000);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await inLongWords(page);
-  const tight: string[] = [];
-  const look = async (name: string) => {
-    await page.waitForTimeout(350);
-    await shoot(page, `app-long-${name}`);
-    for (const one of [...(await overflow(page)), ...(await cramped(page))]) tight.push(`${name}: ${one}`);
-  };
-  for (const [size, languages] of [["desktop", ["de", "ar"]], ["phone", ["de", "ar"]]] as const) {
+for (const size of ["desktop", "phone"] as const) {
+  test(`has room for words that are much longer on a ${size}`, async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await inLongWords(page);
+    const tight: string[] = [];
+    const look = async (name: string) => {
+      await page.waitForTimeout(350);
+      await shoot(page, `app-long-${name}`);
+      for (const one of [...(await overflow(page)), ...(await cramped(page))]) tight.push(`${name}: ${one}`);
+    };
     await page.setViewportSize(sizes[size]);
-    for (const language of languages) {
+    for (const language of ["de", "ar"]) {
       const go = async (address: string) => {
         await page.goto(`${address}?lang=${language}`);
         await page.waitForFunction((wanted) => document.documentElement.lang === wanted, language);
@@ -600,15 +674,14 @@ test("has room for words that are much longer", async ({ page }) => {
       }
       await page.locator(".export-more").click();
       await look(`${size}-${language}-export`);
-      if (language === "ar") continue;
       for (const route of ["guide", "faq", "privacy"]) {
         await go(`/${route}/`);
         await look(`${size}-${language}-${route}`);
       }
     }
-  }
-  expect(tight).toEqual([]);
-});
+    expect(tight).toEqual([]);
+  });
+}
 
 test("reads from right to left and in long words", async ({ page }) => {
   test.slow();

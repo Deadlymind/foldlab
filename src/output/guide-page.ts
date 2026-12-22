@@ -4,6 +4,7 @@ import type { Blank } from "@/box/blank";
 import { shade } from "@/box/colour";
 import { type PaperId, papers } from "@/box/pages";
 import { solid } from "@/box/solid";
+import { rtl } from "@/i18n";
 import { moments } from "./moments";
 
 export type GuideText = { title: string; size: string; legend: { cut: string; crease: string; glue: string }; steps: readonly string[] };
@@ -20,22 +21,26 @@ export async function guidePage(blank: Blank, { title, size, legend, steps }: Gu
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, width, height);
   const edge = 14;
+  // Languages that run from right to left begin on the right, and so do the columns.
+  const mirrored = rtl();
+  context.direction = mirrored ? "rtl" : "ltr";
+  const across = (from: number): number => (mirrored ? width - from : from);
   context.fillStyle = "#2b1a0f";
   context.font = `800 extra-condensed 17px ${family}`;
-  context.fillText(title, edge, edge + 13, width - 2 * edge);
+  context.fillText(title, across(edge), edge + 13, width - 2 * edge);
   context.font = `400 4px ${family}`;
-  context.fillText(size, edge, edge + 21, width - 2 * edge);
+  context.fillText(size, across(edge), edge + 21, width - 2 * edge);
   let x = edge;
   for (const [label, colour, dash] of [[legend.cut, "#c81e1e", []], [legend.crease, "#1c5bb8", [2.4, 1.3]], [legend.glue, "#7ea3d6", [0.5, 0.7]]] as const) {
     context.strokeStyle = colour;
     context.lineWidth = 0.6;
     context.setLineDash([...dash]);
     context.beginPath();
-    context.moveTo(x, edge + 27.7);
-    context.lineTo(x + 10, edge + 27.7);
+    context.moveTo(across(x), edge + 27.7);
+    context.lineTo(across(x + 10), edge + 27.7);
     context.stroke();
     context.setLineDash([]);
-    context.fillText(label, x + 12, edge + 29);
+    context.fillText(label, across(x + 12), edge + 29);
     x += 20 + context.measureText(label).width;
   }
 
@@ -54,7 +59,8 @@ export async function guidePage(blank: Blank, { title, size, legend, steps }: Gu
     const share = Math.min(1, t * 1.7);
     const drawing = solid(blank, blank.pose(t), { yaw: blank.view.yaw * share, pitch: blank.view.pitch * share });
     const zoom = Math.min(cellWidth / drawing.box.w, room / drawing.box.h) * 0.94;
-    const at = ([a, b]: readonly [number, number]) => [left + (a - drawing.box.x) * zoom, y + room - (drawing.box.y + drawing.box.h - b) * zoom] as const;
+    const start = mirrored ? width - left - drawing.box.w * zoom : left;
+    const at = ([a, b]: readonly [number, number]) => [start + (a - drawing.box.x) * zoom, y + room - (drawing.box.y + drawing.box.h - b) * zoom] as const;
     context.lineJoin = "round";
     for (const piece of drawing.pieces) {
       const fill = shade(piece.print ? colours.stock : colours.inside, piece.light);
@@ -81,7 +87,7 @@ export async function guidePage(blank: Blank, { title, size, legend, steps }: Gu
     }
     context.fillStyle = "#2b1a0f";
     context.font = `400 4px ${family}`;
-    lines.forEach((line, row) => context.fillText(line, left, y + room + 8 + row * 5.4, cellWidth));
+    lines.forEach((line, row) => context.fillText(line, across(left), y + room + 8 + row * 5.4, cellWidth));
   });
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
   if (!blob) throw new Error("This browser cannot draw the folding guide.");

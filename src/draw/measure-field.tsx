@@ -3,7 +3,7 @@ import { type KeyboardEvent, useId, useState } from "react";
 import { clamp } from "@/box/shapes";
 import { t } from "@/i18n";
 import { useLocale } from "@/use-locale";
-import { count, inUnit, length, readLength, readNumber, type Unit } from "./numbers";
+import { count, inUnit, length, readLength, readNumber, type Unit, unitName } from "./numbers";
 
 type Props = {
   /** What is measured, already in the language of the reader. */
@@ -24,7 +24,7 @@ type Props = {
  * A number that is typed. Half-typed numbers are left alone: "1" on the way to
  * "120" must not turn into the smallest size. Arrow keys go up and down.
  */
-export function MeasureField({ label, value, range, unit, step = 1, onChange, suffix = unit ?? "", className = "" }: Props) {
+export function MeasureField({ label, value, range, unit, step = 1, onChange, suffix = unit ? unitName(unit) : "", className = "" }: Props) {
   useLocale();
   const [draft, setDraft] = useState<string>();
   const hint = useId();
@@ -50,7 +50,7 @@ export function MeasureField({ label, value, range, unit, step = 1, onChange, su
     event.preventDefault();
     event.stopPropagation();
   };
-  const between = t("{low} to {high} {unit}", unit ? { low: show(low), high: show(high), unit } : { low: count(low, digits), high: count(high, digits), unit: suffix }).trim();
+  const between = t("{low} to {high} {unit}", unit ? { low: show(low), high: show(high), unit: unitName(unit) } : { low: count(low, digits), high: count(high, digits), unit: suffix }).trim();
   return (
     <span className={`measure-field ${className}`} data-wrong={wrong || undefined}>
       <input
