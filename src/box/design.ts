@@ -106,6 +106,8 @@ function readItem(value: unknown): Item | undefined {
   return undefined;
 }
 export const longestText = 400;
+/** More than this on one panel is not kept. */
+export const mostItems = 40;
 
 /** Takes a stored design apart and keeps what makes sense, so that an old or damaged one cannot break the app. */
 export function readDesign(value: unknown): Design | undefined {
@@ -114,9 +116,17 @@ export function readDesign(value: unknown): Design | undefined {
   const structure = value.structure as StructureId;
   const sheet = isRecord(value.sheet) ? value.sheet : {};
   const areas: Record<string, Area> = {};
+  const taken = new Set<string>();
+  /** Two pieces of one name would be moved and deleted together. */
+  const named = (item: Item): Item => {
+    let { id } = item;
+    for (let number = 2; !id || taken.has(id); number += 1) id = `${item.id || "i"}-${number}`;
+    taken.add(id);
+    return id === item.id ? item : { ...item, id };
+  };
   for (const [id, area] of Object.entries(isRecord(value.areas) ? value.areas : {}).slice(0, 60)) {
     if (!isRecord(area)) continue;
-    const items = (Array.isArray(area.items) ? area.items : []).slice(0, 40).map(readItem).filter((item) => item !== undefined);
+    const items = (Array.isArray(area.items) ? area.items : []).slice(0, mostItems).map(readItem).filter((item) => item !== undefined).map(named);
     areas[id] = area.fill === undefined ? { items } : { items, fill: colour(area.fill, "stock") };
   }
   const measures = fitted(structure, { w: number(value.w, 1, 5000, base.w), d: number(value.d, 1, 5000, base.d), h: number(value.h, 1, 5000, base.h), board: number(value.board, thinnest, thickest, base.board) });

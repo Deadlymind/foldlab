@@ -2,7 +2,8 @@
 import { type CSSProperties, type ReactNode, useEffect, useId, useState } from "react";
 import type { Colour, Design, Role } from "@/box/design";
 import { colourOf } from "@/box/design";
-import { MeasureField, type Unit } from "@/draw/measure-field";
+import { MeasureField } from "@/draw/measure-field";
+import { inUnit, length, type Unit } from "@/draw/numbers";
 import { t } from "@/i18n";
 import { useLocale } from "@/use-locale";
 
@@ -63,7 +64,7 @@ export function Slider({ label, value, range, slide = range, step = 1, unit, suf
         min={0}
         max={1000}
         value={Math.round(at * 1000)}
-        aria-valuetext={`${Math.round(value * 10) / 10} ${suffix ?? unit ?? ""}`.trim()}
+        aria-valuetext={`${unit ? inUnit(value, unit) : length(value)} ${suffix ?? unit ?? ""}`.trim()}
         style={{ "--done": `${at * 100}%` } as CSSProperties}
         onChange={(event) => {
           const next = low + (high - low) * (event.currentTarget.valueAsNumber / 1000) ** shape;

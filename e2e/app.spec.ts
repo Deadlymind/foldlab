@@ -8,6 +8,7 @@ import { linesOf } from "../src/box/lines";
 import { nest } from "../src/box/nest";
 import { pagesOf } from "../src/box/pages";
 import { structureOf } from "../src/box/structures";
+import { cramped, inLongWords } from "./long-words";
 import { png } from "./samples";
 import { overflow, settle, shoot, sizes, watch } from "./site";
 
@@ -54,6 +55,12 @@ test.describe("the page that folds", () => {
       await page.waitForTimeout(900);
       await shoot(page, `app-home-phone-${index + 1}`);
     }
+    // Where nothing can be pointed at, the pattern in the middle folds.
+    await page.getByRole("heading", { name: "Choose how it closes" }).evaluate((element) => window.scrollBy({ top: element.getBoundingClientRect().top - 90, behavior: "instant" }));
+    await expect(page.getByText("The one in front of you starts to fold")).toBeVisible();
+    await page.locator(".kinds ul").evaluate((list) => list.scrollTo({ left: 260, behavior: "instant" }));
+    await page.waitForTimeout(1200);
+    await shoot(page, "app-home-phone-kinds");
     await context.close();
   });
 
@@ -186,8 +193,20 @@ test.describe("the workspace", () => {
     await page.mouse.move(grip.x + 7, grip.y + 67, { steps: 6 });
     await page.mouse.up();
     expect(Number(await page.getByRole("textbox", { name: "Height in millimetres" }).inputValue())).toBeGreaterThan(95);
+    // A number may name its unit, whatever the field shows.
+    const depth = page.getByRole("textbox", { name: "Depth in millimetres" });
+    await depth.fill("4,5 cm");
+    await depth.press("Enter");
+    await expect(depth).toHaveValue("45");
+    await depth.fill("wide");
+    await expect(depth).toHaveAttribute("aria-invalid", "true");
+    await depth.press("Enter");
+    await expect(depth).toHaveValue("45");
     await page.getByRole("radio", { name: "in", exact: true }).check();
-    await expect(page.getByRole("textbox", { name: "Width in inches" })).toBeVisible();
+    const inches = page.getByRole("textbox", { name: "Width in inches" });
+    await inches.fill("2 1/2");
+    await inches.press("Enter");
+    await expect(inches).toHaveValue("2.5");
   });
 
   test("changes the box into every other structure", async ({ page }) => {
@@ -260,7 +279,7 @@ test.describe("the workspace", () => {
     await openEditor(page);
     await tab(page, "Sheet").click();
     const amount = page.getByRole("textbox", { name: "Boxes to make" });
-    await amount.fill("1000");
+    await amount.fill("1,000");
     const { blank, found } = carton({ w: 62, d: 34, h: 88 }, 1000);
     await expect(page.locator(".first-fact strong")).toHaveText(String(found.sheets));
     await expect(page.locator(".sheet-picture use")).toHaveCount(found.each);
@@ -376,6 +395,8 @@ test.describe("files", () => {
     await expect(dialog.getByRole("img", { name: "The folded box as it will be saved" })).toBeVisible({ timeout: 20_000 });
     await shoot(page, "app-export-png");
     const picture = await saved(page, () => dialog.getByRole("button", { name: "Download PNG" }).click());
+    await expect(dialog.getByText(/^Saved Spare time\.png, /)).toBeVisible();
+    await shoot(page, "app-export-saved");
     expect(picture.bytes.subarray(1, 4).toString()).toBe("PNG");
     expect([picture.bytes.readUInt32BE(16), picture.bytes.readUInt32BE(20)]).toEqual([2000, 2000]);
     expect(picture.bytes.length).toBeGreaterThan(60_000);
@@ -423,6 +444,9 @@ test.describe("files", () => {
     await shoot(page, "app-editor-picture");
     await input.setInputFiles({ name: "broken.png", mimeType: "image/png", buffer: Buffer.from("not a picture") });
     await expect(page.getByText(/broken.png could not be read/)).toBeVisible();
+    // Notices leave the control for folding free.
+    const [notice, control] = [await page.locator(".k-toast").last().boundingBox(), await page.locator(".box-fold").boundingBox()];
+    expect((notice?.y ?? 0) + (notice?.height ?? 0)).toBeLessThanOrEqual(control?.y ?? 0);
     await input.setInputFiles({ name: "order.json", mimeType: "application/json", buffer: Buffer.from('{"id": 7}') });
     await expect(page.getByText("There is no box in order.json.")).toBeVisible();
     await shoot(page, "app-editor-errors");
@@ -440,11 +464,21 @@ test.describe("what stays", () => {
     await panel(page, "Front").click();
     await itemRow(page, "Spare time").click();
     await page.getByLabel("Words").fill("Low tide");
-    await page.waitForTimeout(1300);
+    // At once, before anything had the time to be stored, and again as soon as it is back.
     await page.reload();
-    await openEditor(page);
+    await expect(printed(page, "Low tide")).toHaveCount(1);
+    await page.reload();
     await expect(printed(page, "Low tide")).toHaveCount(1);
     await expect(page.getByRole("textbox", { name: "Depth in millimetres" })).toHaveValue("51");
+    // The same when another page of the site is opened, and when there is time to store it.
+    await page.getByRole("textbox", { name: "Depth in millimetres" }).fill("48");
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "How it works" }).click();
+    await page.waitForURL("**/guide/**");
+    await openEditor(page);
+    await expect(page.getByRole("textbox", { name: "Depth in millimetres" })).toHaveValue("48");
+    await page.waitForTimeout(1500);
+    await openEditor(page);
+    await expect(page.getByRole("textbox", { name: "Depth in millimetres" })).toHaveValue("48");
 
     // A link to another box opens that one and leaves the stored one alone.
     await openEditor(page, "/editor/?box=mailer&w=210&d=140&h=50");
@@ -523,7 +557,7 @@ test.describe("in one hand", () => {
 test("holds in windows of other sizes", async ({ page }) => {
   test.slow();
   await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const [width, height] of [[360, 740], [768, 1024], [1024, 768], [1920, 1080]] as const) {
+  for (const [width, height] of [[360, 740], [768, 1024], [844, 390], [1024, 768], [1920, 1080]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     await settle(page, 900);
@@ -534,6 +568,46 @@ test("holds in windows of other sizes", async ({ page }) => {
     await shoot(page, `app-size-${width}-editor`);
     expect(await overflow(page)).toEqual([]);
   }
+});
+
+test("has room for words that are much longer", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await inLongWords(page);
+  const tight: string[] = [];
+  const look = async (name: string) => {
+    await page.waitForTimeout(350);
+    await shoot(page, `app-long-${name}`);
+    for (const one of [...(await overflow(page)), ...(await cramped(page))]) tight.push(`${name}: ${one}`);
+  };
+  for (const [size, languages] of [["desktop", ["de", "ar"]], ["phone", ["de", "ar"]]] as const) {
+    await page.setViewportSize(sizes[size]);
+    for (const language of languages) {
+      const go = async (address: string) => {
+        await page.goto(`${address}?lang=${language}`);
+        await page.waitForFunction((wanted) => document.documentElement.lang === wanted, language);
+        await settle(page, 700);
+      };
+      await go("/");
+      await look(`${size}-${language}-home`);
+      await page.locator(".measure").evaluate((element) => element.scrollIntoView({ block: "start", behavior: "instant" }));
+      await look(`${size}-${language}-measure`);
+      await go("/editor/");
+      await look(`${size}-${language}-editor`);
+      for (const [index, tabName] of ["print", "colour", "board", "sheet"].entries()) {
+        await page.getByRole("tab").nth(index).click();
+        await look(`${size}-${language}-${tabName}`);
+      }
+      await page.locator(".export-more").click();
+      await look(`${size}-${language}-export`);
+      if (language === "ar") continue;
+      for (const route of ["guide", "faq", "privacy"]) {
+        await go(`/${route}/`);
+        await look(`${size}-${language}-${route}`);
+      }
+    }
+  }
+  expect(tight).toEqual([]);
 });
 
 test("reads from right to left and in long words", async ({ page }) => {

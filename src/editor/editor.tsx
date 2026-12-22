@@ -2,6 +2,7 @@
 import { Box as BoxIcon, Maximize, PencilRuler, SlidersHorizontal, ZoomIn, ZoomOut } from "lucide-react";
 import { type CSSProperties, type DragEvent, useCallback, useMemo, useRef, useState } from "react";
 import { checksOf } from "@/box/checks";
+import { mostItems } from "@/box/design";
 import { panelAt, shareOn } from "@/box/hits";
 import { type Surface, surfacesOf } from "@/box/print";
 import { starter } from "@/box/starter";
@@ -15,7 +16,7 @@ import { t } from "@/i18n";
 import { copy, toast, useIntake } from "@/kit";
 import { front } from "@/stage/camera";
 import { useLocale } from "@/use-locale";
-import { add, areaOf, itemOf, mainSurface, measured, mostItems } from "./changes";
+import { add, areaOf, itemOf, mainSurface, measured } from "./changes";
 import { newMark, newPicture, newText } from "./adding";
 import { linkTo } from "./address";
 import { type Bench, BenchProvider, type Selection, type Tab } from "./bench";

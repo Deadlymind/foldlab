@@ -161,8 +161,8 @@
   width: 100%;
   height: auto;
 }
-.manual-step.wide {
-  grid-template-columns: minmax(0, 1fr);
+.manual-step:not(:has(figure)) {
+  align-items: start;
 }
 .sized {
   max-width: 560px;

@@ -8,8 +8,10 @@ import { Shell } from "./shell";
 import "./globals.css";
 
 // One family for everything. Its width axis goes from 62 to 125: narrow and
-// heavy for what is printed on board, normal for what is read.
-const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], display: "swap", variable: "--font-archivo" });
+// heavy for what is printed on board, normal for what is read. The stand-in
+// that Next.js would add is Arial, which has one weight there and would take the
+// Cyrillic and Arabic letters away from the better fonts behind it.
+const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], display: "swap", variable: "--font-archivo", adjustFontFallback: false });
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),

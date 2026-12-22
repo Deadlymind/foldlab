@@ -2,7 +2,7 @@
 import { ArrowDown, ArrowUp, ChevronLeft, Copy, Image, Shapes, Trash2, Type, TriangleAlert } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 import type { Finding } from "@/box/checks";
-import { type Item, longestText, type MotifItem, type PictureItem, type TextItem } from "@/box/design";
+import { type Item, longestText, mostItems, type MotifItem, type PictureItem, type TextItem } from "@/box/design";
 import { type MotifId, motifs } from "@/box/motifs";
 import { type Surface, unitOf } from "@/box/print";
 import { type Weight, widthsOf } from "@/box/type";
@@ -10,7 +10,7 @@ import { sizeText } from "@/draw/numbers";
 import { plural, t } from "@/i18n";
 import { useLocale } from "@/use-locale";
 import { useBench } from "./bench";
-import { across, areaOf, clear, copyTo, duplicate, fill, mostItems, patch, remove, reorder } from "./changes";
+import { across, areaOf, clear, copyTo, duplicate, fill, patch, remove, reorder } from "./changes";
 import { Check, Choice, ColourField, Slider } from "./fields";
 import { PanelList } from "./panel-list";
 import { nameOfItem } from "./pattern-pane";
@@ -202,7 +202,7 @@ function ItemSettings({ item, surface, writing }: { item: Item; surface: Surface
   const side = unitOf(surface);
   const found = findings.filter((one) => one.item === item.id);
   const title = item.kind === "text" ? t("Text") : item.kind === "motif" ? t("Mark") : t("Picture");
-  const inUnit = (value: number) => Math.round(value * 100) / 100;
+  const fine = (value: number) => Math.round(value * 100) / 100;
   const actions = [
     { name: t("Duplicate"), icon: Copy, run: () => { const next = duplicate(design, surface.id, item.id); change(next.design); select({ area: surface.id, item: next.id }); }, off: items.length >= mostItems },
     { name: t("Bring forward"), icon: ArrowUp, run: () => change((now) => reorder(now, surface.id, item.id, 1)), off: place === items.length - 1 },
@@ -231,7 +231,7 @@ function ItemSettings({ item, surface, writing }: { item: Item; surface: Surface
       {item.kind === "text" && <TextSettings item={item} surface={surface} writing={writing} />}
       {item.kind === "motif" && <MarkSettings item={item} surface={surface} />}
       {item.kind === "picture" && <PictureSettings item={item} surface={surface} />}
-      {item.kind !== "text" && <Slider label={t("Width")} unit={unit} value={inUnit(item.size * side)} range={[inUnit(side * 0.02), inUnit(side * 3)]} slide={[inUnit(side * 0.02), Math.max(surface.w * 1.2, inUnit(item.size * side))]} step={0.5} onChange={(size) => set({ size: size / side }, "size")} />}
+      {item.kind !== "text" && <Slider label={t("Width")} unit={unit} value={fine(item.size * side)} range={[fine(side * 0.02), fine(side * 3)]} slide={[fine(side * 0.02), Math.max(surface.w * 1.2, fine(item.size * side))]} step={0.5} onChange={(size) => set({ size: size / side }, "size")} />}
       {item.kind !== "picture" && <ColourField label={t("Colour")} design={design} value={item.colour} onChange={(colour) => set({ colour }, "colour")} />}
       <Slider label={t("Turn")} suffix="°" value={item.turn} range={[-180, 180]} onChange={(turn) => set({ turn }, "turn")} />
       <div className="quiet-row">

@@ -11,6 +11,8 @@
   font-family: var(--print-font);
 }
 .sc-words {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 34px;
@@ -56,9 +58,11 @@ html:is([lang="ur"]) .sc-line { font-size: 82px; line-height: 1.4; }
   position: relative;
   direction: ltr;
 }
+/* The shadow may fall out of the picture, under the words. */
 .sc-art > svg {
   position: absolute;
   inset: 0;
+  overflow: visible;
 }
 .sc-face {
   position: absolute;
@@ -66,7 +70,7 @@ html:is([lang="ur"]) .sc-line { font-size: 82px; line-height: 1.4; }
   left: 0;
   transform-origin: 0 0;
   background-image: url("/board.svg");
-  background-size: 540px;
+  background-size: 302px;
 }
 .sc-face svg {
   position: absolute;
@@ -76,8 +80,8 @@ html:is([lang="ur"]) .sc-line { font-size: 82px; line-height: 1.4; }
 .sc-face b {
   position: absolute;
   inset-inline: 0;
-  top: 488px;
-  font-size: 199px;
+  top: 274px;
+  font-size: 111px;
   font-stretch: 62%;
   font-weight: 800;
   line-height: 1;
@@ -99,9 +103,9 @@ html:is([lang="ur"]) .sc-line { font-size: 82px; line-height: 1.4; }
       </g>
       <path d="M161.6 500.9L233.2 564.9L463.4 492.8L353.4 562.8L53.2 614.9L-18.4 520.9Z" fill="#1a0e06" opacity=".62" filter="url(#sc-soft)"/>
     </svg>
-    <div class="sc-face" style="width:620.0px;height:335.0px;background-color:#e5b27f;transform:matrix3d(-0.4617549,0.005229315,0,-0.0002184691,-0.1496846,-0.008052439,0,0.0003364129,0,0,1,0,478.0057,116.323,0,1)"><svg viewBox="-50 -50 100 100" style="width:220px;height:220px;top:58px"><path d="M-21 0a21 21 0 1 0 42 0a21 21 0 1 0 -42 0ZM-2.35 -26.9L-2.91 -48.91L2.91 -48.91L2.35 -26.9ZM11.41 -24.47L21.94 -43.81L26.97 -40.91L15.49 -22.12ZM22.12 -15.49L40.91 -26.97L43.81 -21.94L24.47 -11.41ZM26.9 -2.35L48.91 -2.91L48.91 2.91L26.9 2.35ZM24.47 11.41L43.81 21.94L40.91 26.97L22.12 15.49ZM15.49 22.12L26.97 40.91L21.94 43.81L11.41 24.47ZM2.35 26.9L2.91 48.91L-2.91 48.91L-2.35 26.9ZM-11.41 24.47L-21.94 43.81L-26.97 40.91L-15.49 22.12ZM-22.12 15.49L-40.91 26.97L-43.81 21.94L-24.47 11.41ZM-26.9 2.35L-48.91 2.91L-48.91 -2.91L-26.9 -2.35ZM-24.47 -11.41L-43.81 -21.94L-40.91 -26.97L-22.12 -15.49ZM-15.49 -22.12L-26.97 -40.91L-21.94 -43.81L-11.41 -24.47Z" fill="#ffffff" fill-rule="evenodd"/></svg></div>
-    <div class="sc-face" style="width:340.0px;height:870.0px;background-color:#9b6e48;transform:matrix3d(0.1530735,0.008234751,0,-0.0003440295,0.03937975,0.4983004,0,0.0001254132,0,0,1,0,144.9756,122.0051,0,1)"><svg viewBox="-50 -50 100 100" style="width:150px;height:150px;top:660px"><path d="M-40 44L40 44L40 49L-40 49ZM-31 38L-31 -14L-44 -14L-24.5 -46L-5 -14L-18 -14L-18 38ZM18 38L18 -14L5 -14L24.5 -46L44 -14L31 -14L31 38Z" fill="#2b1a0f" fill-rule="evenodd"/></svg></div>
-    <div class="sc-face" style="width:620.0px;height:880.0px;background-color:#c6986c;transform:matrix3d(0.5351402,-0.006060395,0,0.0002531898,0.04462786,0.5647085,0,0.0001421269,0,0,1,0,223.0542,138.614,0,1)"><svg viewBox="-50 -50 100 100" style="width:372px;height:372px;top:78px"><path d="M-21 0a21 21 0 1 0 42 0a21 21 0 1 0 -42 0ZM-2.35 -26.9L-2.91 -48.91L2.91 -48.91L2.35 -26.9ZM11.41 -24.47L21.94 -43.81L26.97 -40.91L15.49 -22.12ZM22.12 -15.49L40.91 -26.97L43.81 -21.94L24.47 -11.41ZM26.9 -2.35L48.91 -2.91L48.91 2.91L26.9 2.35ZM24.47 11.41L43.81 21.94L40.91 26.97L22.12 15.49ZM15.49 22.12L26.97 40.91L21.94 43.81L11.41 24.47ZM2.35 26.9L2.91 48.91L-2.91 48.91L-2.35 26.9ZM-11.41 24.47L-21.94 43.81L-26.97 40.91L-15.49 22.12ZM-22.12 15.49L-40.91 26.97L-43.81 21.94L-24.47 11.41ZM-26.9 2.35L-48.91 2.91L-48.91 -2.91L-26.9 -2.35ZM-24.47 -11.41L-43.81 -21.94L-40.91 -26.97L-22.12 -15.49ZM-15.49 -22.12L-26.97 -40.91L-21.94 -43.81L-11.41 -24.47Z" fill="#ffffff" fill-rule="evenodd"/></svg><b style="color:#2b1a0f">{{name}}</b></div>
+    <div class="sc-face" style="width:347.2px;height:187.6px;background-color:#e5b27f;transform:matrix3d(-0.8245623,0.009338063,0,-0.0003901234,-0.2672939,-0.01437936,0,0.0006007374,0,0,1,0,478.0057,116.323,0,1)"></div>
+    <div class="sc-face" style="width:190.4px;height:487.2px;background-color:#9b6e48;transform:matrix3d(0.2733455,0.01470491,0,-0.0006143384,0.07032098,0.8898222,0,0.0002239522,0,0,1,0,144.9756,122.0051,0,1)"><svg viewBox="-50 -50 100 100" style="width:84px;height:84px;top:370px"><path d="M-40 44L40 44L40 49L-40 49ZM-31 38L-31 -14L-44 -14L-24.5 -46L-5 -14L-18 -14L-18 38ZM18 38L18 -14L5 -14L24.5 -46L44 -14L31 -14L31 38Z" fill="#2b1a0f" fill-rule="evenodd"/></svg></div>
+    <div class="sc-face" style="width:347.2px;height:492.8px;background-color:#c6986c;transform:matrix3d(0.9556075,-0.01082213,0,0.0004521246,0.0796926,1.008408,0,0.0002537981,0,0,1,0,223.0542,138.614,0,1)"><svg viewBox="-50 -50 100 100" style="width:208px;height:208px;top:44px"><path d="M-21 0a21 21 0 1 0 42 0a21 21 0 1 0 -42 0ZM-2.35 -26.9L-2.91 -48.91L2.91 -48.91L2.35 -26.9ZM11.41 -24.47L21.94 -43.81L26.97 -40.91L15.49 -22.12ZM22.12 -15.49L40.91 -26.97L43.81 -21.94L24.47 -11.41ZM26.9 -2.35L48.91 -2.91L48.91 2.91L26.9 2.35ZM24.47 11.41L43.81 21.94L40.91 26.97L22.12 15.49ZM15.49 22.12L26.97 40.91L21.94 43.81L11.41 24.47ZM2.35 26.9L2.91 48.91L-2.91 48.91L-2.35 26.9ZM-11.41 24.47L-21.94 43.81L-26.97 40.91L-15.49 22.12ZM-22.12 15.49L-40.91 26.97L-43.81 21.94L-24.47 11.41ZM-26.9 2.35L-48.91 2.91L-48.91 -2.91L-26.9 -2.35ZM-24.47 -11.41L-43.81 -21.94L-40.91 -26.97L-22.12 -15.49ZM-15.49 -22.12L-26.97 -40.91L-21.94 -43.81L-11.41 -24.47Z" fill="#ffffff" fill-rule="evenodd"/></svg><b style="color:#2b1a0f">{{name}}</b></div>
     <svg width="650" height="630" viewBox="0 0 650 630" fill="none" stroke-linecap="round">
       <path d="M145 120L385 102M230 138L472 117M145 122L223 141M223 141L233 563M162 501L233 563M145 122L162 501" stroke="#1c5bb8" stroke-width="2.4" stroke-dasharray="13 8" stroke-linecap="butt"/>
       <path d="M145 120L224 138M224 138L230 138M472 117L476 116M385 102L476 116M223 139L480 117M463 493L480 117M233 565L463 493M233 563L233 565M223 139L223 141" stroke="#c81e1e" stroke-width="2.4"/>

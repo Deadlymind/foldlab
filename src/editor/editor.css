@@ -73,6 +73,7 @@
   min-height: 44px;
   padding: 0 20px;
   font-size: 1rem;
+  white-space: nowrap;
 }
 .export-pair .export-more {
   padding: 0 11px;
@@ -993,6 +994,12 @@ p.warning,
   min-height: 52px;
   padding: 6px;
 }
+.pattern-foot .choice {
+  flex: none;
+}
+.pattern-foot .choice-row {
+  flex-wrap: nowrap;
+}
 .pattern-foot .choice-row label {
   min-width: 50px;
 }
@@ -1494,6 +1501,23 @@ p.warning,
   color: var(--quiet);
   overflow-wrap: anywhere;
 }
+.export footer p:is([data-done], [data-bad]) {
+  color: var(--text);
+  font-weight: 650;
+}
+.export footer p[data-bad] {
+  color: var(--cut);
+}
+.export footer p svg {
+  display: inline-block;
+  margin-inline-end: 8px;
+  vertical-align: -3px;
+}
+
+/* Notices stand above the fold control, not on it. */
+.frame[data-place="editor"] .k-toasts {
+  bottom: calc(118px + env(safe-area-inset-bottom));
+}
 
 /* Less room */
 @media (max-width: 1320px) {
@@ -1516,6 +1540,14 @@ p.warning,
     gap: 4px 24px;
     max-height: 32dvh;
     padding-block: 14px;
+  }
+}
+@media (max-width: 899px) {
+  .wide-word {
+    display: none;
+  }
+  .narrow-word {
+    display: inline;
   }
 }
 @media (min-width: 700px) and (max-width: 1099px) and (orientation: portrait) {
@@ -1542,12 +1574,8 @@ p.warning,
     padding: 5px 8px;
   }
   .bar-word,
-  .bar-more,
-  .wide-word {
+  .bar-more {
     display: none;
-  }
-  .narrow-word {
-    display: inline;
   }
   .bar-button {
     justify-content: center;
@@ -1656,6 +1684,15 @@ p.warning,
     padding: 2px 8px 2px 12px;
     border-top: 0;
   }
+  .foot-button {
+    min-width: 44px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  /* Nothing to go back to, and no room to say so. */
+  .foot-zoom .icon-button:last-child:disabled {
+    display: none;
+  }
   .box-fold {
     padding: 0 14px 4px;
   }
@@ -1669,6 +1706,10 @@ p.warning,
   }
   :is(.hold-size, .hold-turn)::before {
     inset: -14px;
+  }
+
+  .frame[data-place="editor"] .k-toasts {
+    bottom: calc(70px + env(safe-area-inset-bottom));
   }
 
   /* The settings come up from the lower edge, and the drawing makes room for them. */
@@ -1808,8 +1849,11 @@ p.warning,
     padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
     background: var(--ground);
   }
-  .export footer p {
+  .export footer p:not([data-done], [data-bad]) {
     display: none;
+  }
+  .export footer p {
+    flex-basis: 100%;
   }
   .export footer .button.red {
     flex: 1;

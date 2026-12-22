@@ -74,7 +74,7 @@ export function BoardTab() {
           </li>
         ))}
       </ul>
-      <Slider label={t("Thickness")} suffix="mm" value={design.board} range={[thinnest, thickest]} step={0.05} curved onChange={(board) => change((before) => onBoard(before, { board: Math.round(board * 100) / 100, weight: before.weight, inside: before.inside }), "thickness")} />
+      <Slider label={t("Thickness")} unit="mm" value={design.board} range={[thinnest, thickest]} step={0.05} curved onChange={(board) => change((before) => onBoard(before, { board: Math.round(board * 100) / 100, weight: before.weight, inside: before.inside }), "thickness")} />
       <Slider label={t("Weight of the board")} suffix="g/m²" value={design.weight} range={[40, 3000]} slide={[80, 1200]} step={10} onChange={(weight) => change((before) => ({ ...before, weight: Math.round(weight) }), "weight")} />
       <dl className="facts">
         <div>

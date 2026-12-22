@@ -1,12 +1,10 @@
 // Everything that can be done to a box, as functions from one design to the next.
 import type { Blank, Measure } from "@/box/blank";
-import { type Area, type Colour, type Design, type Item, newId } from "@/box/design";
+import { type Area, type Colour, type Design, type Item, mostItems, newId } from "@/box/design";
 import { type Surface, unitOf } from "@/box/print";
 import { type Say, starter } from "@/box/starter";
 import { fitted, type StructureId, structureOf } from "@/box/structures";
 
-/** More than this on one panel would not be kept by a saved file. */
-export const mostItems = 40;
 const nothing: Area = { items: [] };
 
 export const areaOf = (design: Pick<Design, "areas">, id: string): Area => (Object.hasOwn(design.areas, id) ? design.areas[id] : nothing);

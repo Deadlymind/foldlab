@@ -1,12 +1,12 @@
 "use client";
 // Moving, sizing and turning print on the pattern by hand.
 import { type PointerEvent as Press, type RefObject, useCallback, useEffect, useRef, useState } from "react";
-import type { Item } from "@/box/design";
+import { type Item, mostItems } from "@/box/design";
 import { panelAt, shareOn } from "@/box/hits";
 import { place, type Surface, unitOf } from "@/box/print";
 import type { Point } from "@/box/shapes";
 import { useBench } from "./bench";
-import { carry, patch } from "./changes";
+import { areaOf, carry, patch } from "./changes";
 
 export type Grip = "move" | "size" | "turn";
 export type Guides = { surface: Surface; across: boolean; down: boolean } | undefined;
@@ -78,7 +78,9 @@ export function useGrips(sheet: RefObject<HTMLDivElement | null>) {
         }
         // Print that is carried over another panel lands on it. Print that runs around the walls stays there.
         const under = area.id === "around" ? undefined : panelAt(blank, point);
-        const to = (under !== undefined && surfaces.find(({ id }) => id === blank.panels[under].id)) || area;
+        const over = under === undefined ? undefined : surfaces.find(({ id }) => id === blank.panels[under].id);
+        // A panel that is full does not take it.
+        const to = over && (over.id === area.id || areaOf(now.current.design, over.id).items.length < mostItems) ? over : area;
         const wanted = shareOn(to, [centre[0] + point[0] - start[0], centre[1] + point[1] - start[1]]);
         const catches = { across: Math.abs(wanted.x - 0.5) * to.w * scale < near && !next.altKey, down: Math.abs(wanted.y - 0.5) * to.h * scale < near && !next.altKey };
         const at = { x: catches.across ? 0.5 : rounded(Math.min(1, Math.max(0, wanted.x))), y: catches.down ? 0.5 : rounded(Math.min(1, Math.max(0, wanted.y))) };

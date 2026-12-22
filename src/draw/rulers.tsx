@@ -5,7 +5,8 @@ import { clamp } from "@/box/shapes";
 import type { Structure } from "@/box/structures";
 import { t } from "@/i18n";
 import { useLocale } from "@/use-locale";
-import { inUnit, MeasureField, type Unit } from "./measure-field";
+import { MeasureField } from "./measure-field";
+import { inUnit, type Unit } from "./numbers";
 
 export const measureNames: Record<Measure, string> = { w: "Width", d: "Depth", h: "Height" };
 const millimetreNames: Record<Measure, string> = { w: "Width in millimetres", d: "Depth in millimetres", h: "Height in millimetres" };

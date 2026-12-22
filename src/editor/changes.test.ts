@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { checksOf } from "@/box/checks";
-import { type Area, bare, type Design, motif, type PictureItem, readDesign, text } from "@/box/design";
+import { type Area, bare, type Design, mostItems, motif, type PictureItem, readDesign, text } from "@/box/design";
 import { back, itemAt, panelAt, shareOn } from "@/box/hits";
 import { layersOf, surfacesOf, through } from "@/box/print";
 import { type Say, starter } from "@/box/starter";
 import { structureOf, structures } from "@/box/structures";
 import { estimate } from "@/box/type";
-import { across, add, areaOf, carry, clear, copyTo, duplicate, fill, itemOf, measured, mostItems, onBoard, patch, remove, reorder, restructured } from "./changes";
+import { across, add, areaOf, carry, clear, copyTo, duplicate, fill, itemOf, measured, onBoard, patch, remove, reorder, restructured } from "./changes";
 
 /** Everything written on one panel: "Spare time, About 30 minutes". */
 const wordsOn = (area: Area): string => area.items.flatMap((item) => (item.kind === "text" ? [item.text.replace(/\s+/g, " ")] : [])).join(", ");
@@ -50,6 +50,16 @@ describe("print on a panel", () => {
     expect(areaOf(full, "front").items).toHaveLength(mostItems);
     expect(duplicate(full, "front", "t0").design).toBe(full);
     expect(readDesign(JSON.parse(JSON.stringify(full)))).toEqual(full);
+    const [front, back] = [surfaceOf(full, "front"), surfaceOf(full, "back")];
+    const both = add(full, "back", text("one more", "x"));
+    expect(carry(both, back, "one more", front, { x: 0.5, y: 0.5 })).toBe(both);
+  });
+  it("gives pieces of one name in a file names of their own", () => {
+    const twice = { ...design, areas: { front: { items: [text("a", "one"), text("a", "two"), text("", "three")] }, back: { items: [text("a", "four")] } } };
+    const items = Object.values(readDesign(JSON.parse(JSON.stringify(twice)))?.areas ?? {}).flatMap((area) => area.items);
+    expect(items.map((item) => item.kind === "text" && item.text)).toEqual(["one", "two", "three", "four"]);
+    expect(new Set(items.map(({ id }) => id)).size).toBe(4);
+    expect(items[0].id).toBe("a");
   });
   it("carries an item to another panel at the same size in millimetres", () => {
     const [front, lid] = [surfaceOf(design, "front"), surfaceOf(design, "lid")];

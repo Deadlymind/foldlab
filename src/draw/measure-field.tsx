@@ -3,18 +3,15 @@ import { type KeyboardEvent, useId, useState } from "react";
 import { clamp } from "@/box/shapes";
 import { t } from "@/i18n";
 import { useLocale } from "@/use-locale";
-
-export type Unit = "mm" | "in";
-export const perUnit = { mm: 1, in: 25.4 } as const;
-const digits = { mm: 1, in: 3 } as const;
-export const inUnit = (value: number, unit: Unit): string => String(Number((value / perUnit[unit]).toFixed(digits[unit])));
+import { count, inUnit, length, readLength, readNumber, type Unit } from "./numbers";
 
 type Props = {
   /** What is measured, already in the language of the reader. */
   label: string;
-  /** Always in millimetres, whatever the field shows. */
+  /** Lengths are always in millimetres, whatever the field shows. */
   value: number;
   range: readonly [number, number];
+  /** Makes it a field for lengths. */
   unit?: Unit;
   step?: number;
   onChange: (value: number) => void;
@@ -27,15 +24,19 @@ type Props = {
  * A number that is typed. Half-typed numbers are left alone: "1" on the way to
  * "120" must not turn into the smallest size. Arrow keys go up and down.
  */
-export function MeasureField({ label, value, range: [low, high], unit = "mm", step = 1, onChange, suffix = unit, className = "" }: Props) {
+export function MeasureField({ label, value, range, unit, step = 1, onChange, suffix = unit ?? "", className = "" }: Props) {
   useLocale();
   const [draft, setDraft] = useState<string>();
   const hint = useId();
-  const typed = draft === undefined ? undefined : Number.parseFloat(draft.replace(",", "."));
-  const size = typed === undefined ? value : typed * perUnit[unit];
-  const wrong = typed !== undefined && (!Number.isFinite(typed) || size < low - 1e-6 || size > high + 1e-6);
+  const [low, high] = range;
+  const digits = unit === "in" ? 3 : step < 0.1 ? 2 : 1;
+  const show = (one: number) => (unit ? inUnit(one, unit, digits) : length(one, digits));
+  const read = (text: string) => (unit ? readLength(text, unit, range) : readNumber(text, range, suffix));
+  const fits = (one: number | undefined): one is number => one !== undefined && one >= low - 1e-6 && one <= high + 1e-6;
+  const typed = draft === undefined ? undefined : read(draft);
+  const wrong = draft !== undefined && !fits(typed);
   const finish = () => {
-    if (typed !== undefined && Number.isFinite(typed)) onChange(clamp(size, low, high));
+    if (typed !== undefined && Number.isFinite(typed)) onChange(clamp(typed, low, high));
     setDraft(undefined);
   };
   const key = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -43,13 +44,13 @@ export function MeasureField({ label, value, range: [low, high], unit = "mm", st
     else if (event.key === "Escape") setDraft(undefined);
     else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
       const by = step * (unit === "in" ? 25.4 / 16 : 1) * (event.shiftKey ? 10 : 1);
-      onChange(clamp((Number.isFinite(size) ? size : value) + (event.key === "ArrowUp" ? by : -by), low, high));
+      onChange(clamp((fits(typed) ? typed : value) + (event.key === "ArrowUp" ? by : -by), low, high));
       setDraft(undefined);
     } else return;
     event.preventDefault();
     event.stopPropagation();
   };
-  const between = t("{low} to {high} {unit}", { low: inUnit(low, unit), high: inUnit(high, unit), unit: suffix || unit });
+  const between = t("{low} to {high} {unit}", unit ? { low: show(low), high: show(high), unit } : { low: count(low, digits), high: count(high, digits), unit: suffix }).trim();
   return (
     <span className={`measure-field ${className}`} data-wrong={wrong || undefined}>
       <input
@@ -60,13 +61,13 @@ export function MeasureField({ label, value, range: [low, high], unit = "mm", st
         aria-label={label}
         aria-invalid={wrong || undefined}
         aria-describedby={wrong ? hint : undefined}
-        value={draft ?? inUnit(value, unit)}
+        value={draft ?? show(value)}
         onFocus={(event) => event.currentTarget.select()}
         onChange={(event) => {
           const next = event.currentTarget.value;
           setDraft(next);
-          const number = Number.parseFloat(next.replace(",", ".")) * perUnit[unit];
-          if (Number.isFinite(number) && number >= low && number <= high) onChange(number);
+          const size = read(next);
+          if (fits(size)) onChange(size);
         }}
         onBlur={finish}
         onKeyDown={key}

@@ -190,10 +190,10 @@ export function BoxPane({ stand }: { stand: RefObject<Stand> }) {
 
   const straight = () => turnTo(front);
   useCommands([
-    { id: "fold", title: folding.playing ? t("Stop folding") : folding.fold > 0.98 ? t("Unfold the box") : t("Fold the box"), group: t("View"), keys: "space", run: folding.toggle },
-    { id: "flat", title: t("Lay the box flat"), group: t("View"), run: () => folding.goTo(0) },
-    { id: "closed", title: t("Close the box"), group: t("View"), run: () => folding.goTo(1) },
-    { id: "straight", title: t("Reset the view"), group: t("View"), run: straight },
+    { id: "fold", title: folding.playing ? t("Stop folding") : folding.fold > 0.98 ? t("Unfold the box") : t("Fold the box"), group: t("Box"), keys: "space", run: folding.toggle },
+    { id: "flat", title: t("Lay the box flat"), group: t("Box"), run: () => folding.goTo(0) },
+    { id: "closed", title: t("Close the box"), group: t("Box"), run: () => folding.goTo(1) },
+    { id: "straight", title: t("Reset the view"), group: t("Box"), run: straight },
   ]);
 
   const over = (event: Press<HTMLElement>) => {

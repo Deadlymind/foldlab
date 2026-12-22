@@ -1,9 +1,71 @@
-// Numbers the way the reader writes them.
+// Numbers the way the reader writes and types them. The figures are always the
+// ones that stand on the drawing, whatever the language.
 import { locale, t } from "@/i18n";
 
+const written = (value: number, digits: number, useGrouping: boolean): string =>
+  // Nothing is written as minus nothing.
+  new Intl.NumberFormat(locale(), { numberingSystem: "latn", maximumFractionDigits: digits, useGrouping }).format(Number(value.toFixed(digits)) || 0);
 /** A count or a share: 1,200 or 1.200. */
-export const count = (value: number, digits = 0): string => new Intl.NumberFormat(locale(), { maximumFractionDigits: digits }).format(value);
+export const count = (value: number, digits = 0): string => written(value, digits, true);
 /** A length, which nobody writes with a separator in it: 1000 mm. */
-export const length = (value: number, digits = 1): string => new Intl.NumberFormat(locale(), { maximumFractionDigits: digits, useGrouping: false }).format(value);
-/** Width, height and depth, in the unit that people chose. */
-export const sizeText = (values: readonly number[], unit: "mm" | "in" = "mm"): string => t("{size} {unit}", { size: values.map((value) => length(unit === "in" ? value / 25.4 : value, unit === "in" ? 2 : 1)).join(" × "), unit });
+export const length = (value: number, digits = 1): string => written(value, digits, false);
+
+export type Unit = "mm" | "in";
+export const perUnit = { mm: 1, in: 25.4 } as const;
+/** A length in the unit that people chose, without the name of the unit. */
+export const inUnit = (value: number, unit: Unit, digits = unit === "in" ? 3 : 1): string => length(value / perUnit[unit], digits);
+/** Width, height and depth. They stay on one line. */
+export const sizeText = (values: readonly number[], unit: Unit = "mm"): string => t("{size} {unit}", { size: values.map((value) => inUnit(value, unit, unit === "in" ? 2 : 1)).join(" × "), unit }).replaceAll(" ", "\u00a0");
+
+/** Figures of other scripts and wide ones, and signs that only look different. */
+const plain = (typed: string): string =>
+  typed
+    // One half as a single character would grow together with the figure before it.
+    .replace(/[\u00bc-\u00be\u2150-\u215e]/g, " $&")
+    .normalize("NFKC")
+    .replace(/[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\u09e6-\u09ef]/g, (figure) => String((figure.charCodeAt(0) & 15) - (figure > "\u0900" ? 6 : 0)))
+    .replace(/[\u200e\u200f\u061c\u066c]/g, "")
+    .replaceAll("\u066b", ".")
+    .replaceAll("\u060c", ",")
+    .replaceAll("\u2044", "/")
+    .replaceAll("\u2212", "-")
+    .trim();
+
+/** 1,000 or 2.500.000 or 2,50,000: one sign, and groups of the right length behind it. */
+const isGrouped = (text: string): boolean => /^[+-]?[1-9]\d{0,2}(?:(?:,\d{2,3})*,\d{3}|(?:\.\d{2,3})*\.\d{3})$/.test(text);
+/**
+ * What a number can mean, the likeliest first. "1,000" is a thousand for some
+ * and one for others, and only the place where it is typed can tell.
+ */
+function meanings(typed: string, fine: boolean): number[] {
+  const parts = /^(?:(\d+)\s+)?(\d+)\/(\d+)$/.exec(typed);
+  if (parts) return [Number(parts[1] ?? 0) + Number(parts[2]) / Number(parts[3])];
+  // A gap parts thousands only in front of three figures. "2 1" is on its way to "2 1/2".
+  const text = typed.replace(/(\d)[\s'\u2019]+(?=\d{3}(?!\d))/g, "$1");
+  if (!/^[+-]?(\d[\d.,]*|[.,]\d+)$/.test(text)) return [];
+  const last = Math.max(text.lastIndexOf("."), text.lastIndexOf(","));
+  const whole = Number(text.replace(/[.,]/g, ""));
+  if (last < 0) return [whole];
+  const before = text.slice(0, last);
+  const parted = Number(`${before.replace(/[.,]/g, "")}.${text.slice(last + 1)}`);
+  if (!/[.,]/.test(before)) return isGrouped(text) ? (fine ? [parted, whole] : [whole, parted]) : [parted];
+  return isGrouped(text) ? [whole] : isGrouped(before) && !before.includes(text[last]) ? [parted] : [];
+}
+const fitting = (values: readonly number[], [low, high]: readonly [number, number]): number | undefined => values.find((value) => value >= low - 1e-6 && value <= high + 1e-6) ?? values[0];
+
+const named: readonly (readonly [RegExp, number])[] = [
+  [/\s*mm$/i, 1],
+  [/\s*cm$/i, 10],
+  [/\s*(in|inch|inches|"|''|\u201d|\u2032\u2032)$/i, perUnit.in],
+];
+/** Reads what was typed into a field for lengths, and gives millimetres. "5 cm" and "2 1/2 in" are understood whatever the field shows. */
+export function readLength(typed: string, unit: Unit, range: readonly [number, number]): number | undefined {
+  const text = plain(typed);
+  const [name, long] = named.find(([one]) => one.test(text)) ?? [/$/, perUnit[unit]];
+  return fitting(meanings(text.replace(name, ""), long > 1).map((value) => value * long), range);
+}
+/** Reads a number that is no length. What stands behind the field may be typed along. */
+export function readNumber(typed: string, range: readonly [number, number], suffix = ""): number | undefined {
+  const text = plain(typed);
+  return fitting(meanings(suffix && text.endsWith(plain(suffix)) ? text.slice(0, -plain(suffix).length).trim() : text, false), range);
+}

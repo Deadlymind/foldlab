@@ -6,7 +6,7 @@ import type { Finding } from "@/box/checks";
 import type { Design, Item } from "@/box/design";
 import type { Surface } from "@/box/print";
 import type { Structure } from "@/box/structures";
-import type { Unit } from "@/draw/measure-field";
+import type { Unit } from "@/draw/numbers";
 import type { PrintOf } from "@/draw/use-type";
 import type { Shown } from "./settings";
 import type { Change } from "./use-box";

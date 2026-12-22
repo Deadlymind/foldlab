@@ -1,7 +1,7 @@
 "use client";
 // How someone likes to work: the unit, the paper, what is shown. Kept apart from the box, because it is not part of it.
 import { useCallback, useEffect, useState } from "react";
-import type { Unit } from "@/draw/measure-field";
+import type { Unit } from "@/draw/numbers";
 import { papers } from "@/box/pages";
 import { readKey, writeKey } from "@/kit";
 import { type Options, paperHere, plainOptions } from "@/output/options";
