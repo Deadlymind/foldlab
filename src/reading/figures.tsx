@@ -4,7 +4,7 @@ import { type Blank, flat } from "@/box/blank";
 import { add, apply, type Vec } from "@/box/matrix";
 import { solid } from "@/box/solid";
 import { type StructureId, structureOf, structures } from "@/box/structures";
-import { Pattern, viewBoxOf } from "@/draw/pattern";
+import { Pattern } from "@/draw/pattern";
 import { SolidPicture, solidShapes } from "@/draw/solid-picture";
 import { t } from "@/i18n";
 import { moments } from "@/output/moments";
@@ -66,18 +66,17 @@ export function NamedPattern() {
   useLocale();
   return (
     <figure className="named">
-      <svg viewBox={viewBoxOf(carton)} role="img" aria-label={t("The flat pattern of a carton with the names of its panels")}>
-        <Pattern blank={carton} stock="#cfa173" name="named" />
-        {carton.panels.map(({ id, name, kind, face }) => {
+      <Pattern blank={carton} stock="#cfa173" name="named" label={t("The flat pattern of a carton with the names of its panels")}>
+        {carton.panels.map(({ id, name, kind, face: { x, y, w, h } }) => {
           if (kind !== "wall") return null;
-          const upright = face.h > face.w * 1.6;
+          const middle = `${x + w / 2} ${y + h / 2}`;
           return (
-            <text key={id} x={face.x + face.w / 2} y={face.y + face.h / 2} fontSize="6.4" textAnchor="middle" dominantBaseline="central" style={{ fill: "#2b1a0f" }} transform={upright ? `rotate(-90 ${face.x + face.w / 2} ${face.y + face.h / 2})` : undefined}>
+            <text key={id} x={x + w / 2} y={y + h / 2} fontSize="6.4" textAnchor="middle" dominantBaseline="central" transform={h > w * 1.6 ? `rotate(-90 ${middle})` : undefined}>
               {t(name)}
             </text>
           );
         })}
-      </svg>
+      </Pattern>
     </figure>
   );
 }

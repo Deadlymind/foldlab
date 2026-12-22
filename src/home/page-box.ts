@@ -26,11 +26,9 @@ export function pageBox(format: Format, say: Say = (words) => words): Design {
     accent: "#ffffff",
     sheet: plainSheet,
     areas: {
-      around: { items: [text("page-headline", lines(say, format), { fill: true, size: format === "wide" ? 0.187 : 0.262, stretch: 62.5 })] },
-      lid: { fill: "accent", items: [text("page-lid", "FoldLab", { fill: true, size: format === "wide" ? 0.2 : 0.3, stretch: 62.5 })] },
-      "lid-tab": { fill: "accent", items: [] },
-      base: { fill: "accent", items: [text("page-base", say("This side down"), { fill: true, size: format === "wide" ? 0.17 : 0.24, stretch: 62.5 })] },
-      "base-tab": { fill: "accent", items: [] },
+      around: { items: [text("page-headline", lines(say, format), { fill: true, size: format === "wide" ? 0.52 : 0.349, stretch: 62.5 })] },
+      lid: { items: [text("page-lid", "FoldLab", { fill: true, size: format === "wide" ? 0.944 : 0.862, stretch: 62.5, colour: "accent" })] },
+      base: { items: [text("page-base", say("This side down"), { fill: true, size: format === "wide" ? 0.8 : 0.69, stretch: 62.5 })] },
     },
   };
 }

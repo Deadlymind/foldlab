@@ -58,7 +58,7 @@
   direction: ltr;
 }
 .drawing-sheet {
-  --mm: min(calc((100cqw - var(--wide-room)) / var(--w)), calc((var(--tall) - var(--tall-room)) / var(--h)));
+  --mm: calc(min(calc((100cqw - var(--wide-room)) / var(--w)), calc((var(--tall) - var(--tall-room)) / var(--h))) * var(--zoom));
   position: relative;
   width: calc(var(--mm) * var(--w));
   height: calc(var(--mm) * var(--h));
@@ -284,4 +284,39 @@
 .sheet-crease {
   fill: none;
   stroke: #1c5bb8;
+}
+
+/* The pattern on the pages of a home printer */
+.page-picture {
+  width: 100%;
+  height: auto;
+}
+.page-paper {
+  fill: #ffffff;
+}
+:is(.page-cut, .page-crease, .page-join, .page-frame, .page-ruler) {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.page-cut {
+  stroke: #c81e1e;
+  stroke-width: 1.6;
+}
+.page-crease {
+  stroke: #1c5bb8;
+  stroke-width: 1.2;
+  stroke-dasharray: 6 4;
+}
+.page-join {
+  stroke: #6d6258;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.page-frame {
+  stroke: #b8aea2;
+  stroke-width: 1;
+}
+.page-ruler {
+  stroke: #2b1a0f;
+  stroke-width: 1.4;
 }

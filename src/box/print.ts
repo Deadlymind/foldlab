@@ -64,6 +64,9 @@ export type Layer = { surface: Surface; placed: Placed[] };
 const cap = 0.69;
 export const leadingOf = (item: Pick<TextItem, "weight">): number => (item.weight === 800 ? 0.94 : 1.18);
 
+/** What the sizes of items are measured in: the shorter side of the surface. */
+export const unitOf = ({ w, h }: Pick<Surface, "w" | "h">): number => Math.min(w, h);
+
 /** How long a line may be on a surface, when it is turned by an angle. */
 function roomFor({ w, h }: Surface, turn: number): { along: number; across: number } {
   const angle = (turn * Math.PI) / 180;
@@ -75,7 +78,7 @@ function roomFor({ w, h }: Surface, turn: number): { along: number; across: numb
 
 function setText(item: TextItem, surface: Surface, measure: Measure): { lines: Line[]; steps: number[]; w: number; h: number } {
   const { along, across } = roomFor(surface, item.turn);
-  const size = item.size * surface.w;
+  const size = item.size * unitOf(surface);
   const words = item.text.split("\n");
   let lines = words.map((line): Line => (item.fill && line.trim() ? filled(line, size, item.weight, along, measure) : { text: line, size, stretch: item.stretch, width: size * measure(line, item.weight, item.stretch) }));
   const leading = leadingOf(item);
@@ -98,12 +101,12 @@ export function place(item: Item, surface: Surface, colours: Pick<Design, "stock
   const at = turned(surface.turn + item.turn, x, y);
   const paint = (colour: Colour) => colourOf(colours, colour);
   if (item.kind === "picture") {
-    const w = item.size * surface.w;
+    const w = item.size * unitOf(surface);
     const h = w / item.ratio;
     return { item, w, h, at, marks: [{ kind: "picture", src: item.src, w, h, at }] };
   }
   if (item.kind === "motif") {
-    const w = item.size * surface.w;
+    const w = item.size * unitOf(surface);
     return { item, w, h: w, at, marks: [{ kind: "path", d: motifs[item.motif].d, colour: paint(item.colour), at: turned(surface.turn + item.turn, x, y, w / 100) }] };
   }
   const { lines, steps, w, h } = setText(item, surface, measure);

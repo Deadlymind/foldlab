@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import type { Measure } from "@/box/blank";
-import { starter } from "@/box/design";
+import { starter } from "@/box/starter";
 import { fitted, structureOf } from "@/box/structures";
 import { usePrint } from "@/draw/use-type";
 import { t } from "@/i18n";

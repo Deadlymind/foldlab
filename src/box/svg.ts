@@ -5,6 +5,7 @@ import { type Lines, pathData, shapeData } from "./lines";
 import type { Flat, Layer, Mark } from "./print";
 import { isRtl } from "./type";
 
+// biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what this removes
 export const escaped = (words: string): string => words.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/[&<>"']/g, (sign) => `&#${sign.charCodeAt(0)};`);
 const short = (value: number): string => String(Math.round(value * 1000) / 1000);
 export const matrix = (at: Flat): string => `matrix(${at.map((value) => String(Math.round(value * 1e6) / 1e6)).join(" ")})`;

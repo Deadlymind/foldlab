@@ -16,11 +16,11 @@ type Placed = {
   y: number;
   turn: number;
   colour: Colour;
-  /** Type size, or the width of a picture or mark, as a part of the width of the panel. */
+  /** Type size, or the width of a picture or mark, as a part of the shorter side of the panel. So print keeps its look when a panel gets longer or a box changes its kind. */
   size: number;
 };
 export type TextItem = Placed & { kind: "text"; text: string; weight: Weight; stretch: Stretch; align: "start" | "middle" | "end"; /** Every line is set as wide as the panel. */ fill: boolean };
-export type PictureItem = Placed & { kind: "picture"; src: string; ratio: number; name: string };
+export type PictureItem = Placed & { kind: "picture"; src: string; ratio: number; name: string; /** How many pixels it is wide, to know how sharp it prints. */ pixels: number };
 export type MotifItem = Placed & { kind: "motif"; motif: MotifId };
 export type Item = TextItem | PictureItem | MotifItem;
 export type Area = { fill?: Colour; items: readonly Item[] };
@@ -73,42 +73,19 @@ export const text = (id: string, words: string, more: Partial<TextItem> = {}): T
 export const motif = (id: string, which: MotifId, more: Partial<MotifItem> = {}): MotifItem => ({ id, kind: "motif", motif: which, x: 0.5, y: 0.5, turn: 0, colour: "accent", size: 0.5, ...more });
 
 export const plainSheet: Sheet = { width: 1000, height: 700, margin: 10, gap: 5, quantity: 100 };
-type Say = (words: string) => string;
-
-/** The box that lies ready when nobody has made one yet: tea for people without time. */
-export function starter(say: Say = (words) => words): Design {
-  return {
-    structure: "carton",
-    ...(structures[0].sample as Pick<Measures, "w" | "d" | "h">),
-    board: 0.5,
-    weight: 350,
-    inside: "#c0946a",
-    stock: "#cfa173",
-    ink: "#2b1a0f",
-    accent: "#ffffff",
-    sheet: plainSheet,
-    areas: {
-      front: {
-        items: [
-          motif("front-sun", "sun", { y: 0.27, size: 0.58 }),
-          text("front-name", say("Spare time"), { y: 0.67, size: 0.36, fill: true }),
-          text("front-line", say("About 30 minutes"), { y: 0.9, size: 0.094, weight: 600, stretch: 87.5 }),
-        ],
-      },
-      left: { items: [text("left-line", say("Use at once. Cannot be saved for later."), { size: 0.36, turn: -90, weight: 600, stretch: 62.5 })] },
-      back: {
-        items: [
-          text("back-name", say("Contents: nothing"), { y: 0.2, size: 0.14, stretch: 75 }),
-          text("back-line", say("Open.\nSit down.\nLeave it at that."), { y: 0.5, size: 0.12, weight: 600, stretch: 87.5 }),
-          motif("back-up", "up", { y: 0.83, size: 0.2, colour: "ink" }),
-        ],
-      },
-      right: { items: [] },
-      lid: { items: [motif("lid-sun", "sun", { size: 0.32 })] },
-      "lid-tab": { items: [] },
-    },
-  };
-}
+/** A box without print. What a stored design leaves out is taken from here. */
+export const bare: Design = {
+  structure: "carton",
+  ...(structures[0].sample as Pick<Measures, "w" | "d" | "h">),
+  board: 0.5,
+  weight: 350,
+  inside: "#c0946a",
+  stock: "#cfa173",
+  ink: "#2b1a0f",
+  accent: "#ffffff",
+  areas: {},
+  sheet: plainSheet,
+};
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const number = (value: unknown, low: number, high: number, other: number): number => (typeof value === "number" && Number.isFinite(value) ? clamp(value, low, high) : other);
@@ -125,7 +102,7 @@ function readItem(value: unknown): Item | undefined {
     return { ...placed, kind: "text", text: words(value.text, longestText), colour: colour(value.colour, "ink"), fill: value.fill === true, stretch: stretch in stretches ? stretch : 100, weight: weight === 400 || weight === 600 ? weight : 800, align: value.align === "start" || value.align === "end" ? value.align : "middle" };
   }
   if (value.kind === "motif") return isMotif(value.motif) ? { ...placed, kind: "motif", motif: value.motif, colour: colour(value.colour, "accent") } : undefined;
-  if (value.kind === "picture" && typeof value.src === "string" && /^data:image\/(png|jpeg|webp);base64,/.test(value.src)) return { ...placed, kind: "picture", src: value.src, name: words(value.name, 120), ratio: number(value.ratio, 0.02, 50, 1), colour: "ink" };
+  if (value.kind === "picture" && typeof value.src === "string" && /^data:image\/(png|jpeg|webp);base64,/.test(value.src)) return { ...placed, kind: "picture", src: value.src, name: words(value.name, 120), ratio: number(value.ratio, 0.02, 50, 1), pixels: Math.round(number(value.pixels, 1, 20_000, 1000)), colour: "ink" };
   return undefined;
 }
 export const longestText = 400;
@@ -133,7 +110,7 @@ export const longestText = 400;
 /** Takes a stored design apart and keeps what makes sense, so that an old or damaged one cannot break the app. */
 export function readDesign(value: unknown): Design | undefined {
   if (!isRecord(value) || !structures.some(({ id }) => id === value.structure)) return undefined;
-  const base = starter();
+  const base = bare;
   const structure = value.structure as StructureId;
   const sheet = isRecord(value.sheet) ? value.sheet : {};
   const areas: Record<string, Area> = {};

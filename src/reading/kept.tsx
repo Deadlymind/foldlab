@@ -2,33 +2,39 @@
 import { useEffect, useState } from "react";
 import { readDesign } from "@/box/design";
 import { titleOf } from "@/box/title";
-import { t } from "@/i18n";
+import { draftName, settingsName, shelfName } from "@/editor/draft-name";
+import { readShelf } from "@/editor/shelf";
+import { plural, t } from "@/i18n";
 import { readableSize, readKey, removeKey, toast } from "@/kit";
-import { draftName } from "@/editor/draft-name";
 import { useLocale } from "@/use-locale";
 
-type Kept = { name: string; bytes: number; at: number };
+type Kept = { last?: { name: string; bytes: number; at: number }; earlier: { count: number; bytes: number }; habits: boolean };
+const bytesOf = (value: unknown): number => new Blob([JSON.stringify(value) ?? ""]).size;
+
+async function look(): Promise<Kept> {
+  const [saved, shelf, habits] = await Promise.all([readKey<{ at: number; value: unknown }>(draftName), readShelf(), readKey<unknown>(settingsName)]);
+  const design = saved && readDesign(saved.value);
+  return { last: design ? { name: titleOf(design), bytes: bytesOf(saved.value), at: saved.at } : undefined, earlier: { count: shelf.length, bytes: shelf.length ? bytesOf(shelf) : 0 }, habits: habits !== undefined && habits !== null };
+}
 
 /** Shows what is stored on this device, and clears it. */
 export function KeptHere() {
   const language = useLocale();
-  const [kept, setKept] = useState<Kept | null>();
+  const [kept, setKept] = useState<Kept>();
   const [refused, setRefused] = useState(false);
   useEffect(() => {
-    readKey<{ at: number; value: unknown }>(draftName)
-      .then((saved) => {
-        const design = saved && readDesign(saved.value);
-        setKept(design ? { name: titleOf(design), bytes: new Blob([JSON.stringify(saved.value)]).size, at: saved.at } : null);
-      })
+    look()
+      .then(setKept)
       .catch(() => setRefused(true));
   }, []);
+  const empty = kept !== undefined && !kept.last && !kept.earlier.count && !kept.habits;
   const clear = async () => {
     try {
-      await removeKey(draftName);
-      setKept(null);
-      toast.success(t("The saved box is gone."));
+      await Promise.all([draftName, shelfName, settingsName].map(removeKey));
+      setKept(await look());
+      toast.success(t("The saved work is gone."));
     } catch {
-      toast.error(t("This browser would not let go of the saved box."), { description: t("Clear the data of this site in the settings of your browser.") });
+      toast.error(t("This browser would not let go of the saved work."), { description: t("Clear the data of this site in the settings of your browser.") });
     }
   };
   return (
@@ -40,12 +46,21 @@ export function KeptHere() {
         <dl aria-busy={kept === undefined}>
           <div>
             <dt>Your last box</dt>
-            <dd>{kept ? readableSize(kept.bytes) : kept === null ? t("None") : ""}</dd>
-            {kept && (
+            <dd>{kept ? (kept.last ? readableSize(kept.last.bytes) : t("None")) : ""}</dd>
+            {kept?.last && (
               <dd data-user-content>
-                {kept.name}, {new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(kept.at)}
+                {kept.last.name}, {new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(kept.last.at)}
               </dd>
             )}
+          </div>
+          <div>
+            <dt>Earlier boxes</dt>
+            <dd>{kept ? (kept.earlier.count ? readableSize(kept.earlier.bytes) : t("None")) : ""}</dd>
+            {kept && kept.earlier.count > 0 && <dd>{plural(kept.earlier.count, "{count} box", "{count} boxes")}</dd>}
+          </div>
+          <div>
+            <dt>Your unit, paper and view</dt>
+            <dd>{kept ? (kept.habits ? t("A few letters") : t("None")) : ""}</dd>
           </div>
           <div>
             <dt>Your language and theme</dt>
@@ -53,10 +68,10 @@ export function KeptHere() {
           </div>
         </dl>
       )}
-      <button type="button" className="button ink" disabled={!kept} onClick={clear}>
+      <button type="button" className="button ink" disabled={!kept || empty} onClick={clear}>
         Clear saved work
       </button>
-      {kept === null && <p>{t("Nothing is saved, so there is nothing to clear.")}</p>}
+      {empty && <p>{t("Nothing is saved, so there is nothing to clear.")}</p>}
     </aside>
   );
 }

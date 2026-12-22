@@ -11,7 +11,7 @@ const answers = [
   ["Which file does a cutting machine need?", "Most take DXF or SVG. Cut lines and crease lines lie on layers of their own, so each can get its own tool."],
   ["Why does my print have the wrong size?", "The print window has shrunk the page to fit the paper. Choose 100 % or actual size, then measure the 20 mm line at the foot of the page."],
   ["Where are my files processed?", "Your files are processed in this tab."],
-  ["What does this browser remember?", "The box you worked on last, your language and your theme. You can clear them on the privacy page."],
+  ["What does this browser remember?", "The box you worked on last, up to eight before it, the unit and paper you chose, your language and your theme. You can clear them on the privacy page."],
   ["How do I keep my work?", "The editor saves the box in this browser while you work. To keep it elsewhere, or to give it to somebody, download it as a FoldLab file and open that file again later."],
 ] as const;
 

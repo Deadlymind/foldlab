@@ -25,8 +25,11 @@ export type Frame = {
   ground: Ground;
   /** Darkness of the shadow on the ground, 0 to 1. */
   shadow: number;
+  /** The panel under the pointer. */
   hover?: number;
+  /** The panel that was just chosen, and how strongly it still glows, 0 to 1. */
   chosen?: number;
+  glow?: number;
 };
 export type Material = {
   stock: string;
@@ -42,6 +45,8 @@ const rgb = (hex: string): Vec => {
   return [((value >> 16) & 255) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255];
 };
 const shadowSize = 1024;
+/** The softness of shadows on the box itself, as a part of the shadow map. */
+const boardBlur = 0.0024;
 
 export class Stage {
   readonly canvas: HTMLCanvasElement;
@@ -218,7 +223,7 @@ export class Stage {
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.useProgram(this.programs.depth.id);
+    switchTo(gl, this.programs.depth);
     gl.uniformMatrix4fv(this.programs.depth.at("lamp"), false, light);
     gl.bindVertexArray(this.boardShape);
     gl.drawArrays(gl.TRIANGLES, 0, pieces.length);
@@ -240,13 +245,13 @@ export class Stage {
 
     if (ground && frame.shadow > 0) {
       const { ground: g } = this.programs;
-      gl.useProgram(g.id);
+      switchTo(gl, g);
       gl.enable(gl.BLEND);
       gl.depthMask(false);
       gl.uniformMatrix4fv(g.at("camera"), false, lens);
       gl.uniformMatrix4fv(g.at("lamp"), false, light);
       gl.uniform1i(g.at("shade"), 0);
-      gl.uniform1f(g.at("soft"), frame.ground?.kind === "page" ? 0.03 : 0.022);
+      gl.uniform1f(g.at("soft"), frame.ground?.kind === "page" ? 0.04 : 0.022);
       gl.uniform1f(g.at("strength"), frame.shadow);
       gl.uniform3f(g.at("tint"), 0.1, 0.05, 0.02);
       gl.bindVertexArray(this.groundShape);
@@ -259,14 +264,14 @@ export class Stage {
 
     const { board: b } = this.programs;
     const { stock, inside, fibre } = this.material;
-    gl.useProgram(b.id);
+    switchTo(gl, b);
     gl.uniformMatrix4fv(b.at("camera"), false, lens);
     gl.uniformMatrix4fv(b.at("lamp"), false, light);
-    gl.uniform1f(b.at("step_"), reach * 0.006 + this.material.board * 0.3);
+    gl.uniform1f(b.at("blur"), boardBlur * 2 * wide + (2 * wide) / shadowSize);
     gl.uniform1i(b.at("shade"), 0);
     gl.uniform1i(b.at("print"), 1);
     gl.uniform1i(b.at("flecks"), 2);
-    gl.uniform1f(b.at("soft"), 0.006);
+    gl.uniform1f(b.at("soft"), boardBlur);
     gl.uniform1f(b.at("shadow"), 1);
     gl.uniform4f(b.at("area"), this.printArea.x, this.printArea.y, this.printArea.w, this.printArea.h);
     gl.uniform4f(b.at("fibre"), fibre.x, fibre.y, fibre.size, this.fleckless ? 0 : fibre.strength);
@@ -277,6 +282,7 @@ export class Stage {
     gl.uniform1f(b.at("printed"), this.printed ? 1 : 0);
     gl.uniform1f(b.at("hover"), frame.hover ?? -9);
     gl.uniform1f(b.at("chosen"), frame.chosen ?? -9);
+    gl.uniform1f(b.at("glow"), frame.glow ?? 0);
     gl.bindVertexArray(this.boardShape);
     gl.drawArrays(gl.TRIANGLES, 0, pieces.length);
     gl.bindVertexArray(null);
@@ -360,6 +366,8 @@ function turning(loop: readonly Point[]): number {
   }, 0);
 }
 
+// biome-ignore lint/correctness/useHookAtTopLevel: this is a call of WebGL, not a hook
+const switchTo = (gl: WebGL2RenderingContext, { id }: Program): void => gl.useProgram(id);
 type Program = { id: WebGLProgram; at: (name: string) => WebGLUniformLocation | null };
 function program(gl: WebGL2RenderingContext, vertex: string, fragment: string): Program {
   const id = gl.createProgram();

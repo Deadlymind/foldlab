@@ -1,14 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { boards, readDesign, starter, text } from "./design";
-import { onSheet, spotBounds, toDxf } from "./dxf";
+import { boards, readDesign, text } from "./design";
+import type { Blank } from "./blank";
+import { onSheet, type Spot, toDxf } from "./dxf";
 import { boardOf, lengthOf, linesOf, pathData } from "./lines";
 import { nest } from "./nest";
 import { overlap, pagesOf } from "./pages";
 import { groundsOf, layersOf, place, surfacesOf } from "./print";
 import { areaOf, boundsOf, contains, distance, type Point, rounded, rectangle, type Shape, triangles } from "./shapes";
+import { starter } from "./starter";
 import { fitted, largest, smallest, structureOf, structures } from "./structures";
 import { hatch, patternSvg } from "./svg";
 import { broken, estimate, filled } from "./type";
+
+/** Where a blank lies on its sheet, as a rectangle. */
+function spotBounds(blank: Blank, spot: Spot) {
+  const at = onSheet(blank, spot);
+  const { x, y, w, h } = blank.bounds;
+  return boundsOf([at([x, y]), at([x + w, y + h])]);
+}
 
 const blanks = structures.map(({ id, build, sample }) => ({ id, blank: build({ ...sample, board: id === "mailer" ? 1.5 : 0.5 }) }));
 

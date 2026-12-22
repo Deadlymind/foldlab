@@ -5,8 +5,9 @@ export const parts = (hex: string): Rgb => {
   return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
 };
 export const toHex = (rgb: readonly number[]): string => `#${rgb.map((part) => Math.round(Math.min(255, Math.max(0, part))).toString(16).padStart(2, "0")).join("")}`;
-/** Lighter above 1, darker below it. */
-export const shade = (hex: string, light: number): string => toHex(parts(hex).map((part) => part * light));
+/** Lighter above 1, darker below it. Shade on board is warm: blue goes first, red last. The 3D stage does the same. */
+const fall = [0.8, 1, 1.18];
+export const shade = (hex: string, light: number): string => toHex(parts(hex).map((part, index) => part * (light < 1 ? 1 - (1 - light) * fall[index] : light)));
 
 const linear = (part: number): number => (part <= 10 ? part / 255 / 12.92 : ((part / 255 + 0.055) / 1.055) ** 2.4);
 export const luminance = (hex: string): number => {

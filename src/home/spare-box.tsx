@@ -7,7 +7,7 @@ import { solidShapes } from "@/draw/solid-picture";
 /** The folding page where the browser has no WebGL: the same motion, drawn as plain shapes. */
 export function SpareBox({ blank, design, fold }: { blank: Blank; design: Design; fold: number }) {
   const share = during(fold, 0.04, 0.62);
-  const drawing = solid(blank, blank.pose(fold), { yaw: 30 * share, pitch: 17 * share }, 5);
+  const drawing = solid(blank, blank.pose(fold), { yaw: 28 * share, pitch: 15 * share }, 5);
   const { box } = drawing;
   const { x, y, w, h } = blank.bounds;
   const front = blank.panels[0].face;

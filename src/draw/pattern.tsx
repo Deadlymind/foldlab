@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import type { Blank } from "@/box/blank";
 import { linesOf, pathData, shapeData } from "@/box/lines";
 import { glueHatch } from "@/box/svg";
@@ -22,21 +22,26 @@ export const viewBoxOf = ({ bounds: { x, y, w, h } }: Blank): string => `${x} ${
  * The blank as it lies on the table: board, print, glue area, creases and the
  * cut around it. `name` keeps the clip paths of several drawings apart.
  */
-export const Pattern = memo(function Pattern({ blank, stock, print, name, className = "" }: { blank: Blank; stock: string; print?: PrintOf; name: string; className?: string }) {
+export const Pattern = memo(function Pattern({ blank, stock, print, name, label, children }: { blank: Blank; stock: string; print?: PrintOf; name: string; /** Says what it shows. Without it the drawing is decoration. */ label?: string; children?: ReactNode }) {
   const { cut, crease, board, glue } = pathsOf(blank);
   return (
-    <svg className={`pattern ${className}`} viewBox={viewBoxOf(blank)} aria-hidden="true" data-user-content>
+    <svg className="pattern" viewBox={viewBoxOf(blank)} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true} data-user-content>
       <path className="pattern-hole" d={cut} fillRule="evenodd" />
       <g className="pattern-board">
         <path className="pattern-stock" d={board} fill={stock} fillRule="evenodd" />
-        {print?.grounds.map(({ panel, d, colour }) => (
-          <path key={panel} d={d} fill={colour} fillRule="evenodd" />
-        ))}
+        {print && (
+          <g className="pattern-print">
+            {print.grounds.map(({ panel, d, colour }) => (
+              <path key={panel} d={d} fill={colour} fillRule="evenodd" />
+            ))}
+            <Print layers={print.layers} name={name} />
+          </g>
+        )}
         <path className="pattern-glue" d={glue} />
-        {print && <Print layers={print.layers} name={name} />}
         <path className="pattern-crease" d={crease} />
       </g>
       <path className="pattern-cut" d={cut} />
+      {children}
     </svg>
   );
 });

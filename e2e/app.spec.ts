@@ -1,13 +1,27 @@
 // What people do with this app, done by a browser: folding the page, drawing a
 // box, putting print on it, and taking the files away.
-import { expect, test } from "@playwright/test";
-import { settle, shoot, sizes, watch } from "./site";
+import { readFileSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+import { PDFDocument } from "pdf-lib";
+import { linesOf } from "../src/box/lines";
+import { nest } from "../src/box/nest";
+import { pagesOf } from "../src/box/pages";
+import { structureOf } from "../src/box/structures";
+import { png } from "./samples";
+import { overflow, settle, shoot, sizes, watch } from "./site";
+
+/** The same box and the same sum as in the app, worked out by the engine alone. */
+function carton(size: { w: number; d: number; h: number }, quantity: number) {
+  const blank = structureOf("carton").build({ ...size, board: 0.5 });
+  return { blank, found: nest(blank, linesOf(blank), { width: 1000, height: 700, margin: 10, gap: 5, quantity }, 350) };
+}
 
 test.describe("the page that folds", () => {
   test("folds with the arrow keys from flat to closed", async ({ page }) => {
     const problems = watch(page);
     await page.goto("/");
-    await settle(page, 2600);
+    await settle(page, 3800);
     const fold = page.getByRole("slider", { name: "Fold" });
     await expect(fold).toHaveValue("0");
     for (const [presses, name] of [[3, "app-home-1"], [4, "app-home-2"], [4, "app-home-3"], [9, "app-home-4"]] as const) {
@@ -26,7 +40,7 @@ test.describe("the page that folds", () => {
     const context = await browser.newContext({ viewport: sizes.phone, hasTouch: true, isMobile: true });
     const page = await context.newPage();
     await page.goto("/");
-    await settle(page, 2600);
+    await settle(page, 3800);
     for (const [index, y] of [180, 380, 640].entries()) {
       await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
       await page.waitForTimeout(900);
@@ -50,4 +64,452 @@ test.describe("the page that folds", () => {
       await shoot(page, `app-home-${name.split(" ")[0].toLowerCase()}`);
     }
   });
+});
+
+/** Opens the editor and waits until the box stands there. */
+async function openEditor(page: Page, address = "/editor/"): Promise<void> {
+  await page.goto(address);
+  await settle(page, 300);
+  await expect(page.locator(".box-pane[data-live], .pane-note")).toHaveCount(1, { timeout: 20_000 });
+}
+const panel = (page: Page, name: string) => page.locator(".panel-list").getByRole("button", { name: new RegExp(`^${name}`) }).first();
+const itemRow = (page: Page, name: string) => page.locator(".item-list").getByRole("button", { name });
+const hold = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const tab = (page: Page, name: string) => page.getByRole("tab", { name });
+const printed = (page: Page, words: string) => page.locator(".pattern-pane .print").filter({ hasText: words });
+
+async function saved(page: Page, act: () => Promise<unknown>): Promise<{ name: string; bytes: Buffer }> {
+  const [file] = await Promise.all([page.waitForEvent("download", { timeout: 40_000 }), act()]);
+  return { name: file.suggestedFilename(), bytes: readFileSync(await file.path()) };
+}
+/** What a screen reader or a keyboard would stumble over. */
+async function flaws(page: Page, part: string): Promise<string[]> {
+  const { violations } = await new AxeBuilder({ page }).include(part).analyze();
+  return violations.filter(({ impact }) => impact === "serious" || impact === "critical").flatMap(({ id, nodes }) => nodes.map((node) => `${id}: ${node.target.join(" ")} ${node.any[0]?.message ?? ""}`));
+}
+
+test.describe("the workspace", () => {
+  test("writes on a panel, takes it back and does it again", async ({ page }) => {
+    await page.setViewportSize(sizes.desktop);
+    const problems = watch(page);
+    await openEditor(page);
+    await shoot(page, "app-editor");
+    await panel(page, "Front").click();
+    await page.waitForTimeout(400);
+    await shoot(page, "app-editor-panel");
+    await itemRow(page, "Spare time").click();
+    await page.getByLabel("Words").fill("Slow tea");
+    await expect(printed(page, "Slow tea")).toHaveCount(1);
+    await page.waitForTimeout(900);
+    await shoot(page, "app-editor-text");
+    expect(await flaws(page, ".bench")).toEqual([]);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(printed(page, "Slow tea")).toHaveCount(0);
+    await expect(printed(page, "Spare time")).toHaveCount(1);
+    await page.getByRole("button", { name: "Redo" }).click();
+    await expect(printed(page, "Slow tea")).toHaveCount(1);
+    expect(problems).toEqual([]);
+  });
+
+  test("moves, sizes and turns print by hand", async ({ page }) => {
+    await page.setViewportSize(sizes.desktop);
+    await openEditor(page);
+    const onFront = hold(page, "Spare time on Front");
+    const from = await onFront.boundingBox();
+    const side = await page.locator('.panel-holds [data-panel="left"]').boundingBox();
+    if (!from || !side) throw new Error("The pattern is not there.");
+    const [x, y] = [from.x + from.width / 2, from.y + from.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 20, y - 6, { steps: 4 });
+    await page.mouse.move(side.x + side.width / 2 + 2, y - 30, { steps: 8 });
+    await page.waitForTimeout(200);
+    await shoot(page, "app-editor-carry");
+    await page.mouse.up();
+    const onSide = hold(page, "Spare time on Left side");
+    await expect(onSide).toHaveCount(1);
+    await expect(onFront).toHaveCount(0);
+    // One drag is one step back.
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(onFront).toHaveCount(1);
+    const sun = hold(page, "Sun on Front");
+    await sun.click();
+    const before = await sun.boundingBox();
+    const corner = await page.locator('.hold-size[data-corner="se"]').boundingBox();
+    if (!before || !corner) throw new Error("The mark has no handles.");
+    await page.mouse.move(corner.x + 7, corner.y + 7);
+    await page.mouse.down();
+    await page.mouse.move(corner.x - 25, corner.y - 25, { steps: 6 });
+    await page.mouse.up();
+    const after = await sun.boundingBox();
+    expect(after?.width).toBeLessThan(before.width - 20);
+    const knob = await page.locator(".hold-turn").boundingBox();
+    if (!knob || !after) throw new Error("The mark cannot be turned.");
+    await page.mouse.move(knob.x + 7, knob.y + 7);
+    await page.mouse.down();
+    await page.mouse.move(after.x + after.width + 60, after.y + after.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await expect(page.getByRole("textbox", { name: "Turn", exact: true })).toHaveValue("90");
+  });
+
+  test("draws the box to new measures", async ({ page }) => {
+    await page.setViewportSize(sizes.desktop);
+    await openEditor(page);
+    const width = page.getByRole("textbox", { name: "Width in millimetres" });
+    await expect(width).toHaveValue("62");
+    await width.fill("120");
+    await width.press("Enter");
+    const wide = structureOf("carton").build({ w: 120, d: 34, h: 88, board: 0.5 }).bounds.w;
+    await expect.poll(async () => Number((await page.locator(".pattern-pane .pattern").getAttribute("viewBox"))?.split(" ")[2])).toBeCloseTo(wide, 1);
+    // Too much is said at once, and corrected when one leaves the field.
+    await width.fill("9000");
+    await expect(page.getByText("15 to 600 mm")).toBeVisible();
+    await width.press("Enter");
+    await expect(width).toHaveValue("600");
+    await page.keyboard.press("ControlOrMeta+z");
+    const grip = await page.locator('.ruler[data-side="right"] .ruler-grip').boundingBox();
+    if (!grip) throw new Error("The height has no handle.");
+    await page.mouse.move(grip.x + 7, grip.y + 7);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + 7, grip.y + 67, { steps: 6 });
+    await page.mouse.up();
+    expect(Number(await page.getByRole("textbox", { name: "Height in millimetres" }).inputValue())).toBeGreaterThan(95);
+    await page.getByText("in", { exact: true }).click();
+    await expect(page.getByRole("textbox", { name: "Width in inches" })).toBeVisible();
+  });
+
+  test("changes the box into every other structure", async ({ page }) => {
+    test.slow();
+    await page.setViewportSize(sizes.desktop);
+    const problems = watch(page);
+    await openEditor(page);
+    for (const [index, name] of ["Mailer", "Tray with lid", "Pillow box", "Gable box", "Open box", "Sleeve"].entries()) {
+      await page.getByRole("button", { name: /^Structure:/ }).click();
+      const choice = page.getByRole("dialog", { name: /^Structure:/ });
+      if (!index) {
+        await page.waitForTimeout(300);
+        await shoot(page, "app-editor-structures");
+      }
+      await choice.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+      await expect(page.getByRole("button", { name: `Structure: ${name}` })).toBeVisible();
+      await page.waitForTimeout(1100);
+      await shoot(page, `app-editor-${name.split(" ")[0].toLowerCase()}`);
+      const fold = page.getByRole("slider", { name: "Fold" });
+      await fold.focus();
+      await page.keyboard.press("End");
+      await expect(fold).toHaveValue("100");
+    }
+    expect(problems).toEqual([]);
+  });
+
+  test("lights up the same panel on both sides and in the list", async ({ page }) => {
+    await page.setViewportSize(sizes.desktop);
+    await openEditor(page);
+    await page.locator('.panel-holds [data-panel="back"]').hover({ position: { x: 20, y: 20 } });
+    await expect(page.locator(".mark-over")).toHaveCount(1);
+    const stage = await page.locator(".box-stage").boundingBox();
+    if (!stage) throw new Error("There is no box.");
+    await page.mouse.click(stage.x + stage.width / 2, stage.y + stage.height / 2);
+    await expect(page.locator(".mark-chosen")).toHaveCount(1);
+    await expect(page.locator(".settings h2")).not.toHaveText("What goes where");
+    await page.mouse.move(stage.x + stage.width / 2, stage.y + stage.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(stage.x + stage.width / 2 + 160, stage.y + stage.height / 2 + 30, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    await shoot(page, "app-editor-turned");
+  });
+
+  test("colours the box and chooses its board", async ({ page }) => {
+    await page.setViewportSize(sizes.desktop);
+    await openEditor(page);
+    await tab(page, "Colour").click();
+    await page.getByRole("button", { name: "Moss" }).click();
+    await expect(page.locator(".pattern-pane .pattern-stock")).toHaveAttribute("fill", "#173e33");
+    await page.waitForTimeout(900);
+    await shoot(page, "app-editor-colour");
+    expect(await flaws(page, ".inspector")).toEqual([]);
+    const board = page.getByRole("textbox", { name: "Board as a number, such as #cfa173" });
+    await board.fill("ff");
+    await expect(board).toHaveAttribute("aria-invalid", "true");
+    await board.fill("#ffcc00");
+    await expect(page.locator(".pattern-pane .pattern-stock")).toHaveAttribute("fill", "#ffcc00");
+    await tab(page, "Board").click();
+    await page.getByRole("button", { name: /^Corrugated, 3 mm/ }).click();
+    await expect(page.getByRole("textbox", { name: "Thickness" })).toHaveValue("3");
+    await expect(page.getByText("56 × 25 × 76 mm")).toBeVisible();
+    await page.waitForTimeout(900);
+    await shoot(page, "app-editor-board");
+    expect(await flaws(page, ".inspector")).toEqual([]);
+  });
+
+  test("works out sheets, waste and the way of the knife", async ({ page }) => {
+    await page.setViewportSize(sizes.desktop);
+    await openEditor(page);
+    await tab(page, "Sheet").click();
+    const amount = page.getByRole("textbox", { name: "Boxes to make" });
+    await amount.fill("1000");
+    const { blank, found } = carton({ w: 62, d: 34, h: 88 }, 1000);
+    await expect(page.locator(".first-fact strong")).toHaveText(String(found.sheets));
+    await expect(page.locator(".sheet-picture use")).toHaveCount(found.each);
+    await page.waitForTimeout(400);
+    await shoot(page, "app-editor-sheet");
+    expect(await flaws(page, ".bench")).toEqual([]);
+    const { name, bytes } = await saved(page, () => page.getByRole("button", { name: "Download this sheet as DXF" }).click());
+    expect(name).toBe("Spare time, full sheet.dxf");
+    const lines = bytes.toString().split("\r\n");
+    // Every box has one glue flap, and each of them is one line on its layer.
+    expect(lines.filter((line, index) => line === "POLYLINE" && lines[index + 2] === "GLUE")).toHaveLength(found.each);
+    expect(blank.panels.filter(({ kind }) => kind === "glue")).toHaveLength(1);
+    await page.locator("#sheet-size").selectOption("A4");
+    await tab(page, "Print").click();
+    await page.getByRole("textbox", { name: "Width in millimetres" }).fill("300");
+    await tab(page, "Sheet").click();
+    await expect(page.getByText(/This box does not fit on the sheet/)).toBeVisible();
+    await page.waitForTimeout(300);
+    await shoot(page, "app-editor-sheet-small");
+    await page.getByRole("button", { name: /^Use / }).click();
+    await expect(page.getByText(/This box does not fit on the sheet/)).toBeHidden();
+  });
+
+  test("goes without a mouse", async ({ page }) => {
+    await page.setViewportSize(sizes.desktop);
+    await openEditor(page);
+    const line = hold(page, "About 30 minutes on Front");
+    await line.focus();
+    await page.keyboard.press("Enter");
+    await expect(line).toHaveAttribute("aria-pressed", "true");
+    const before = await line.boundingBox();
+    for (let index = 0; index < 3; index += 1) await page.keyboard.press("Shift+ArrowUp");
+    const after = await line.boundingBox();
+    expect(after?.y).toBeLessThan((before?.y ?? 0) - 10);
+    await page.keyboard.press("Enter");
+    await expect(page.getByLabel("Words")).toBeFocused();
+    await page.keyboard.type("Half an hour");
+    await expect(printed(page, "Half an hour")).toHaveCount(1);
+    await hold(page, "Half an hour on Front").focus();
+    await page.keyboard.press("Delete");
+    await expect(printed(page, "Half an hour")).toHaveCount(0);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(printed(page, "Half an hour")).toHaveCount(1);
+    await page.locator(".box-stage").focus();
+    for (let index = 0; index < 4; index += 1) await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Space");
+    await expect.poll(async () => Number(await page.getByRole("slider", { name: "Fold" }).inputValue()), { timeout: 15_000 }).toBe(100);
+    await page.waitForTimeout(400);
+    await shoot(page, "app-editor-keys");
+  });
+
+  test("shows the pattern without help from the graphics card", async ({ page }) => {
+    await page.addInitScript(() => {
+      const plain = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+        return kind === "webgl2" ? null : Reflect.apply(plain, this, [kind, ...rest]);
+      } as typeof plain;
+    });
+    await page.setViewportSize(sizes.desktop);
+    const problems = watch(page);
+    await openEditor(page);
+    await expect(page.getByText(/This browser cannot show the print on the folded box/)).toBeVisible();
+    await shoot(page, "app-editor-plain");
+    expect(problems).toEqual([]);
+  });
+});
+
+test.describe("files", () => {
+  test("come out as PDF, SVG, DXF and PNG", async ({ page }) => {
+    test.slow();
+    await page.setViewportSize(sizes.desktop);
+    const problems = watch(page);
+    await openEditor(page);
+    const { blank } = carton({ w: 62, d: 34, h: 88 }, 1);
+    const pdf = await saved(page, () => page.getByRole("button", { name: "Download PDF" }).click());
+    expect(pdf.name).toBe("Spare time.pdf");
+    const file = await PDFDocument.load(pdf.bytes);
+    // The pattern on Letter paper, and one page that shows how to fold it.
+    expect(file.getPageCount()).toBe(pagesOf(blank, "letter", 2).pages.length + 1);
+    for (const sheet of file.getPages()) expect([sheet.getWidth(), sheet.getHeight()].map(Math.round).sort((a, b) => a - b)).toEqual([612, 792]);
+    expect(file.getTitle()).toBe("Spare time");
+
+    await page.getByRole("button", { name: "Other files and options" }).click();
+    const dialog = page.getByRole("dialog", { name: "Take it with you" });
+    await expect(dialog).toBeVisible();
+    await page.waitForTimeout(400);
+    await shoot(page, "app-export-pdf");
+    expect(await flaws(page, ".export")).toEqual([]);
+    const kind = (name: string) => dialog.getByRole("radio", { name: new RegExp(`^${name}`) });
+
+    await kind("SVG").check();
+    const svg = await saved(page, () => dialog.getByRole("button", { name: "Download SVG" }).click());
+    const drawing = svg.bytes.toString();
+    expect(svg.name).toBe("Spare time.svg");
+    expect(drawing).toContain(`width="${Math.round((blank.bounds.w + 6) * 1000) / 1000}mm"`);
+    for (const words of ["Spare time", "Contents: nothing", 'id="cut"', 'id="crease"']) expect(drawing).toContain(words);
+    expect(await page.evaluate((text) => new DOMParser().parseFromString(text, "image/svg+xml").querySelector("parsererror") === null, drawing)).toBe(true);
+
+    await kind("DXF For").check();
+    const dxf = (await saved(page, () => dialog.getByRole("button", { name: "Download DXF" }).click())).bytes.toString().split("\r\n");
+    expect(dxf.at(-2)).toBe("EOF");
+    const right = dxf.indexOf("$EXTMAX");
+    expect(Number(dxf[right + 2])).toBeCloseTo(blank.bounds.w, 3);
+    for (const layer of ["CUT", "CREASE", "GLUE"]) expect(dxf).toContain(layer);
+
+    await kind("PNG").check();
+    await expect(dialog.getByRole("img", { name: "The folded box as it will be saved" })).toBeVisible({ timeout: 20_000 });
+    await shoot(page, "app-export-png");
+    const picture = await saved(page, () => dialog.getByRole("button", { name: "Download PNG" }).click());
+    expect(picture.bytes.subarray(1, 4).toString()).toBe("PNG");
+    expect([picture.bytes.readUInt32BE(16), picture.bytes.readUInt32BE(20)]).toEqual([2000, 2000]);
+    expect(picture.bytes.length).toBeGreaterThan(60_000);
+    expect(problems).toEqual([]);
+  });
+
+  test("go out as a FoldLab file and come back whole", async ({ page }) => {
+    await page.setViewportSize(sizes.desktop);
+    await openEditor(page);
+    await panel(page, "Front").click();
+    await itemRow(page, "Spare time").click();
+    await page.getByLabel("Words").fill("Night shift");
+    await page.getByRole("button", { name: "File", exact: true }).click();
+    await page.waitForTimeout(250);
+    await shoot(page, "app-editor-file");
+    const kept = await saved(page, () => page.getByRole("button", { name: /^Save as a FoldLab file/ }).click());
+    expect(kept.name).toBe("Night shift.foldlab");
+    expect(JSON.parse(kept.bytes.toString())).toMatchObject({ app: "FoldLab", version: 1, design: { structure: "carton", w: 62 } });
+
+    // Another box takes its place; the one before is on the shelf.
+    await page.getByRole("button", { name: "File", exact: true }).click();
+    await page.getByRole("button", { name: /^New box/ }).click();
+    await expect(printed(page, "Night shift")).toHaveCount(0);
+    await page.getByRole("button", { name: "File", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Earlier boxes" })).toBeVisible();
+    await page.waitForTimeout(250);
+    await shoot(page, "app-editor-earlier");
+    await page.getByRole("button", { name: /^Night shift/ }).click();
+    await expect(printed(page, "Night shift")).toHaveCount(1);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(printed(page, "Night shift")).toHaveCount(0);
+    await page.locator('input[type="file"]').setInputFiles({ name: kept.name, mimeType: "", buffer: kept.bytes });
+    await expect(printed(page, "Night shift")).toHaveCount(1);
+  });
+
+  test("bring a picture onto the box, and say so when they cannot", async ({ page }) => {
+    await page.setViewportSize(sizes.desktop);
+    await openEditor(page);
+    const input = page.locator('input[type="file"]');
+    await panel(page, "Back").click();
+    await input.setInputFiles(png(160, 100));
+    await expect(hold(page, "picture on Back")).toHaveCount(1);
+    await expect(page.getByText(/dots per inch and will look soft/).first()).toBeVisible();
+    await page.waitForTimeout(900);
+    await shoot(page, "app-editor-picture");
+    await input.setInputFiles({ name: "broken.png", mimeType: "image/png", buffer: Buffer.from("not a picture") });
+    await expect(page.getByText(/broken.png could not be read/)).toBeVisible();
+    await input.setInputFiles({ name: "order.json", mimeType: "application/json", buffer: Buffer.from('{"id": 7}') });
+    await expect(page.getByText("There is no box in order.json.")).toBeVisible();
+    await shoot(page, "app-editor-errors");
+    await input.setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("Milk, eggs") });
+    await expect(page.getByText("notes.txt is not a file this app can open.")).toBeVisible();
+    await expect(hold(page, "picture on Back")).toHaveCount(1);
+  });
+});
+
+test.describe("what stays", () => {
+  test("the box is still there after a reload", async ({ page }) => {
+    await page.setViewportSize(sizes.desktop);
+    await openEditor(page);
+    await page.getByRole("textbox", { name: "Depth in millimetres" }).fill("51");
+    await panel(page, "Front").click();
+    await itemRow(page, "Spare time").click();
+    await page.getByLabel("Words").fill("Later");
+    await page.waitForTimeout(1300);
+    await page.reload();
+    await openEditor(page);
+    await expect(printed(page, "Later")).toHaveCount(1);
+    await expect(page.getByRole("textbox", { name: "Depth in millimetres" })).toHaveValue("51");
+
+    // A link to another box opens that one and leaves the stored one alone.
+    await openEditor(page, "/editor/?box=mailer&w=210&d=140&h=50");
+    await expect(page.getByRole("button", { name: "Structure: Mailer" })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Width in millimetres" })).toHaveValue("210");
+    expect(new URL(page.url()).search).toBe("");
+    await page.getByRole("button", { name: "Go back to it" }).click();
+    await expect(printed(page, "Later")).toHaveCount(1);
+
+    await page.goto("/privacy/");
+    await expect(page.getByText(/^Later, /)).toBeVisible();
+    await page.getByRole("button", { name: "Clear saved work" }).click();
+    await expect(page.getByText("Nothing is saved, so there is nothing to clear.")).toBeVisible();
+    await openEditor(page);
+    await expect(printed(page, "Later")).toHaveCount(0);
+  });
+
+  test("the page that folds opens as a box in the editor", async ({ page }) => {
+    await page.setViewportSize(sizes.desktop);
+    await page.goto("/");
+    await settle(page, 3800);
+    await page.getByRole("slider", { name: "Fold" }).focus();
+    await page.keyboard.press("End");
+    await page.getByRole("link", { name: "Open this box in the editor" }).first().click();
+    await page.waitForURL("**/editor/**");
+    await expect(page.locator(".box-pane[data-live]")).toHaveCount(1, { timeout: 20_000 });
+    await expect(printed(page, "FoldLab").first()).toBeVisible();
+    await page.waitForTimeout(800);
+    await shoot(page, "app-editor-page");
+  });
+});
+
+test.describe("in one hand", () => {
+  test.use({ viewport: sizes.phone, hasTouch: true, isMobile: true });
+  test("measures, folds, writes and saves", async ({ page }) => {
+    const problems = watch(page);
+    await page.goto("/editor/");
+    await settle(page, 1200);
+    await shoot(page, "app-phone-pattern");
+    await page.getByRole("textbox", { name: "Width", exact: true }).fill("80");
+    await page.getByRole("button", { name: "Box", exact: true }).tap();
+    await expect(page.locator(".box-pane[data-live]")).toHaveCount(1, { timeout: 20_000 });
+    await page.getByRole("slider", { name: "Fold" }).focus();
+    await page.keyboard.press("End");
+    await page.waitForTimeout(900);
+    await shoot(page, "app-phone-box");
+    await page.getByRole("button", { name: "Pattern", exact: true }).tap();
+    await hold(page, "Spare time on Front").tap();
+    await page.getByLabel("Words").fill("In one hand");
+    await expect(printed(page, "In one hand")).toHaveCount(1);
+    await page.waitForTimeout(400);
+    await shoot(page, "app-phone-text");
+    expect(await flaws(page, ".bench")).toEqual([]);
+    await page.getByRole("button", { name: "Close the settings" }).tap();
+    await tab(page, "Colour").tap();
+    await page.waitForTimeout(300);
+    await shoot(page, "app-phone-colour");
+    await tab(page, "Sheet").tap();
+    await page.waitForTimeout(500);
+    await shoot(page, "app-phone-sheet");
+    await tab(page, "Sheet").tap();
+    await page.getByRole("button", { name: /^Structure:/ }).tap();
+    await page.waitForTimeout(300);
+    await shoot(page, "app-phone-structures");
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Other files and options" }).tap();
+    await page.waitForTimeout(500);
+    await shoot(page, "app-phone-export");
+    expect(await flaws(page, ".export")).toEqual([]);
+    const pdf = await saved(page, () => page.getByRole("dialog", { name: "Take it with you" }).getByRole("button", { name: "Download PDF" }).tap());
+    expect(pdf.bytes.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(problems).toEqual([]);
+  });
+});
+
+test("reads from right to left and in long words", async ({ page }) => {
+  await page.setViewportSize(sizes.desktop);
+  for (const language of ["ar", "de"]) {
+    await openEditor(page, `/editor/?lang=${language}`);
+    await page.waitForTimeout(700);
+    await page.locator(".panel-list button").nth(1).click();
+    await page.waitForTimeout(500);
+    await shoot(page, `app-editor-${language}`);
+    expect(await overflow(page)).toEqual([]);
+  }
 });

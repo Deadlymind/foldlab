@@ -12,17 +12,18 @@ layout(location=1) in vec3 facing;
 layout(location=2) in vec4 board; // across, down, side, panel
 uniform mat4 camera;
 uniform mat4 lamp;
-uniform float step_;
-out vec3 at;
+uniform vec3 light;
+uniform float blur;   // how far the soft shadow reaches, in millimetres
 out vec3 normal;
 out vec4 on;
 out vec3 lit;
 void main() {
-  at = place;
   normal = facing;
   on = board;
-  // Looking a little away from the surface keeps it from shading itself.
-  vec4 shade = lamp * vec4(place + facing * step_, 1.0);
+  // Board that lies slanted to the lamp would shade itself within the reach of
+  // the blur. Looking from a point above it, as far away as that takes, does not.
+  float slant = sqrt(max(0.0, 1.0 - pow(dot(facing, light), 2.0)));
+  vec4 shade = lamp * vec4(place + facing * blur * (0.25 + 1.15 * slant), 1.0);
   lit = shade.xyz * 0.5 + 0.5;
   gl_Position = camera * vec4(place, 1.0);
 }`;
@@ -30,7 +31,7 @@ void main() {
 const softShadow = `
 uniform sampler2DShadow shade;
 uniform float soft;
-// Nine samples on a spiral, turned a little for every pixel.
+// Twelve samples on a spiral, turned a little for every pixel.
 float open(vec3 where, float width, float bias) {
   if (where.z > 1.0 || any(lessThan(where.xy, vec2(0.0))) || any(greaterThan(where.xy, vec2(1.0)))) return 1.0;
   float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
@@ -44,7 +45,6 @@ float open(vec3 where, float width, float bias) {
 }`;
 
 export const boardFragment = `${shared}
-in vec3 at;
 in vec3 normal;
 in vec4 on;
 in vec3 lit;
@@ -58,6 +58,7 @@ uniform vec3 light;
 uniform float printed;
 uniform float hover;
 uniform float chosen;
+uniform float glow;
 uniform vec3 mark;
 uniform float shadow;
 ${softShadow}
@@ -70,18 +71,21 @@ void main() {
   vec3 base = front ? stock : inside;
   base = mix(base, fleck.a > 0.0 ? fleck.rgb / fleck.a : base, fleck.a * (rim ? 0.0 : fibre.w));
   if (front) {
-    vec4 ink = texture(print, (on.xy - area.xy) / area.zw) * printed;
+    // A little sharper than the card would choose, because letters are what people look at.
+    vec4 ink = texture(print, (on.xy - area.xy) / area.zw, -0.6) * printed;
     base = base * (1.0 - ink.a) + ink.rgb;
   }
   if (rim) base = mix(inside, stock, 0.25) * 0.86;
-  if (abs(on.w - chosen) < 0.25) base = mix(base, mark, front ? 0.34 : 0.2);
-  else if (abs(on.w - hover) < 0.25) base = mix(base, mark, front ? 0.2 : 0.12);
+  float lift = max(abs(on.w - chosen) < 0.25 ? glow * 0.55 : 0.0, abs(on.w - hover) < 0.25 ? 0.24 : 0.0);
+  base = mix(base, mark, lift * (front ? 1.0 : 0.6));
   float fall = max(dot(n, light), 0.0);
-  float seen = mix(1.0, open(lit, soft, 0.0008), shadow);
+  float seen = mix(1.0, open(lit, soft, 0.0006), shadow);
   // One at the front, brighter where the lamp is, darker where it is not.
   float bright = 1.0 + 0.5 * (fall * seen - light.z) + (1.0 - seen) * 0.06;
   if (!front && !rim) bright *= 0.93;
-  colour = vec4(base * bright, 1.0);
+  // Shade on board is warm: blue goes first, red last.
+  vec3 tone = bright < 1.0 ? 1.0 - (1.0 - bright) * vec3(0.8, 1.0, 1.18) : vec3(bright);
+  colour = vec4(base * tone, 1.0);
 }`;
 
 export const depthVertex = `${shared}

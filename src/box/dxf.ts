@@ -4,7 +4,6 @@
 import type { Blank } from "./blank";
 import type { Lines, Path } from "./lines";
 import type { Point, Shape } from "./shapes";
-import { boundsOf } from "./shapes";
 
 const layers = [
   { name: "CUT", colour: 1, line: "CONTINUOUS" },
@@ -69,11 +68,4 @@ export function toDxf(blank: Blank, lines: Lines, sheet?: { width: number; heigh
   }
   put(0, "ENDSEC", 0, "EOF");
   return `${out.join("\r\n")}\r\n`;
-}
-
-/** Where a blank lies on its sheet, as a rectangle. */
-export function spotBounds(blank: Blank, spot: Spot) {
-  const at = onSheet(blank, spot);
-  const { x, y, w, h } = blank.bounds;
-  return boundsOf([at([x, y]), at([x + w, y + h])]);
 }

@@ -6,14 +6,14 @@ import { areaOf, boundsOf, distance, type Point, type Shape } from "./shapes";
 
 export type Path = { points: readonly Point[]; closed: boolean };
 export type Lines = { cut: readonly Path[]; crease: readonly Path[] };
-type Segment = readonly [Point, Point];
+export type Segment = readonly [Point, Point];
 
 const near = 1e-4;
 const dotOf = (a: Point, b: Point, p: Point): number => (b[0] - a[0]) * (p[0] - a[0]) + (b[1] - a[1]) * (p[1] - a[1]);
 const offLine = (a: Point, b: Point, p: Point, length: number): number => Math.abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / length;
 
 /** The part that two edges have in common, as positions along the first one. */
-function shared(a: Segment, b: Segment): { from: number; to: number; start: Point; end: Point } | undefined {
+export function shared(a: Segment, b: Segment): { from: number; to: number; start: Point; end: Point } | undefined {
   const length = distance(a[0], a[1]);
   if (length < near || offLine(a[0], a[1], b[0], length) > near || offLine(a[0], a[1], b[1], length) > near) return undefined;
   const at = (p: Point): number => dotOf(a[0], a[1], p) / length;

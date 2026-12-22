@@ -11,7 +11,7 @@ export type SolidColours = { stock: string; inside: string; /** Colours of singl
 export function solidShapes(drawing: Drawing, { stock, inside, panels }: SolidColours, { x, y }: { x: number; y: number }, scale: number) {
   return drawing.pieces.map((piece) => {
     const colour = shade(piece.print ? (panels?.get(piece.panel) ?? stock) : inside, piece.light);
-    return { panel: piece.panel, d: path(piece.loops, x, y, scale), colour, cuts: lines(piece.cuts, x, y, scale), creases: lines(piece.creases, x, y, scale) };
+    return { panel: piece.panel, print: piece.print, light: piece.light, d: path(piece.loops, x, y, scale), colour, cuts: lines(piece.cuts, x, y, scale), creases: lines(piece.creases, x, y, scale) };
   });
 }
 

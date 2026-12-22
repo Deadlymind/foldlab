@@ -5,30 +5,14 @@ import type { Design } from "@/box/design";
 import { toDxf } from "@/box/dxf";
 import { type Lines, linesOf } from "@/box/lines";
 import { nest } from "@/box/nest";
-import type { PaperId } from "@/box/pages";
 import { groundsOf, layersOf } from "@/box/print";
 import { structureOf } from "@/box/structures";
 import { patternSvg } from "@/box/svg";
 import { titleOf } from "@/box/title";
-import { locale, t } from "@/i18n";
+import { sizeText } from "@/draw/numbers";
+import { t } from "@/i18n";
 import { familyOf, loadPictures, loadType, measureWith } from "@/stage/paint";
-
-export type Options = {
-  paper: PaperId;
-  /** With what is printed on the panels, or the bare lines. */
-  print: boolean;
-  /** Print the colour of the board too. Off for board that has its colour already. */
-  ground: boolean;
-  bleed: number;
-  /** Hatches on the glue flap. */
-  marks: boolean;
-  /** A page that shows how to fold the box. */
-  guide: boolean;
-};
-export const plainOptions: Options = { paper: "a4", print: true, ground: true, bleed: 2, marks: true, guide: true };
-
-const millimetres = (value: number): string => new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(value);
-export const sizeOf = ({ w, d, h }: Pick<Design, "w" | "d" | "h">): string => `${millimetres(w)} × ${millimetres(d)} × ${millimetres(h)} mm`;
+import type { Options } from "./options";
 
 async function ready(design: Design, blank: Blank) {
   const family = familyOf();
@@ -47,7 +31,7 @@ export async function pdfOf(design: Design, options: Options, onProgress?: (done
   const { family, layers, grounds, images } = await ready(design, blank);
   const { makePdf } = await import("./pdf");
   const title = titleOf(design);
-  const extra = options.guide ? [await (await import("./guide-page")).guidePage(blank, { title, size: t("{name}, {size}", { name: t(structureOf(design.structure).name), size: sizeOf(design) }), legend: { cut: t("Cut"), crease: t("Fold"), glue: t("Glue") }, steps: blank.steps.map(({ text }) => t(text)) }, design, options.paper, family)] : [];
+  const extra = options.guide ? [await (await import("./guide-page")).guidePage(blank, { title, size: t("{name}, {size}", { name: t(structureOf(design.structure).name), size: sizeText([design.w, design.d, design.h]) }), legend: { cut: t("Cut"), crease: t("Fold"), glue: t("Glue") }, steps: blank.steps.map(({ text }) => t(text)) }, design, options.paper, family)] : [];
   const bytes = await makePdf({
     blank,
     lines,
@@ -90,7 +74,7 @@ export function sheetDxfOf(design: Design): Blob {
 }
 
 /** The box as a picture, from any side and at any stage of the folding. */
-export async function pictureOf(design: Design, fold: number, orbit: import("@/stage/camera").Orbit, { size = 2000, ground = true, print = true } = {}): Promise<Blob> {
+export async function pictureOf(design: Design, fold: number, orbit: import("@/stage/camera").Orbit, { size = 2000, white = true, print = true } = {}): Promise<Blob> {
   const [{ Stage }, { cameraFor, lowest }, { paintPattern }, { fleckTile }] = await Promise.all([import("@/stage/stage"), import("@/stage/camera"), import("@/stage/paint"), import("@/stage/flecks")]);
   const { blank } = build(design);
   const { family, layers, grounds, images } = await ready(design, blank);
@@ -108,7 +92,7 @@ export async function pictureOf(design: Design, fold: number, orbit: import("@/s
     }
     const pose = blank.pose(fold);
     stage.draw({ pose, camera: cameraFor(blank, fold, pose, { ...orbit, x: 0, y: 0 }, size, size), ground: { kind: "table", level: lowest(blank, pose) }, shadow: 0.4 * during(fold, 0.05, 0.5) });
-    if (!ground) return await blobOf(canvas);
+    if (!white) return await blobOf(canvas);
     const picture = document.createElement("canvas");
     picture.width = size;
     picture.height = size;

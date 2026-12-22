@@ -6,7 +6,7 @@ export const metadata = metaOf("/privacy/", "Privacy", "What FoldLab stores, whe
 
 const parts = [
   ["Files stay on your device", "Pictures and logos are placed, folded and printed by this page itself. There is no server that could receive them, no account and no tracking."],
-  ["Browser storage", "The box you are working on, with the pictures on it, is kept in the storage of this browser so that a closed tab loses nothing. So are your language and your theme. Nobody else can read them, and clearing the data of this site removes them."],
+  ["Browser storage", "The box you are working on and the last eight before it are kept in the storage of this browser, with the pictures on them, so that a closed tab loses nothing. So are your unit, your paper, your language and your theme. Clearing the data of this site removes them all."],
   ["Without a connection", "Once you have opened the editor, the browser keeps a copy of the program. It then works offline, and nothing about your box is sent when you are online either."],
   ["Links to a box", "A link that you copy in the editor contains the structure and the measurements, not the artwork."],
   ["Downloads", "Export your work before you leave. Check the result for personal information before sharing."],

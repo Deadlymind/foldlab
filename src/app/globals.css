@@ -108,7 +108,13 @@
 }
 html {
   -webkit-text-size-adjust: 100%;
-  scrollbar-gutter: stable;
+  background: #f7f3ec;
+}
+html.dark {
+  background: #2b1a0f;
+}
+html:not(.dark):has(.frame[data-place="home"]) {
+  background: #cfa173;
 }
 body {
   background: var(--ground);

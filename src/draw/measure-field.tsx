@@ -49,7 +49,7 @@ export function MeasureField({ label, value, range: [low, high], unit = "mm", st
     event.preventDefault();
     event.stopPropagation();
   };
-  const between = t("{low} to {high} {unit}", { low: inUnit(low, unit), high: inUnit(high, unit), unit });
+  const between = t("{low} to {high} {unit}", { low: inUnit(low, unit), high: inUnit(high, unit), unit: suffix || unit });
   return (
     <span className={`measure-field ${className}`} data-wrong={wrong || undefined}>
       <input

@@ -17,7 +17,7 @@ export const angleAt = (blank: Blank, t: number, orbit: Orbit) => {
 
 const fits = new WeakMap<Blank, number[]>();
 /** The radius of the ball around the box, for a row of moments. The view keeps it in the frame. */
-function reachAt(blank: Blank, t: number): number {
+export function reachAt(blank: Blank, t: number): number {
   let list = fits.get(blank);
   if (!list) {
     list = Array.from({ length: 21 }, (_, index) => {
@@ -32,16 +32,23 @@ function reachAt(blank: Blank, t: number): number {
   return list[index] + (list[index + 1] - list[index]) * (at - index);
 }
 
-export function cameraFor(blank: Blank, t: number, pose: readonly Mat[], orbit: Orbit, width: number, height: number, room = 0.86): Camera {
+/** The part of the pane that a folded box may fill, and how far away the eye is, in multiples of the size of the box. */
+const room = 0.86;
+const roomier = 1.12;
+export const farAway = 5.2;
+/** The side of a square around the folded box, in millimetres, that fits the pane exactly as the camera below shows it. */
+export const frameAt = (blank: Blank, t: number): number => (2 * reachAt(blank, t)) / (roomier * room);
+
+export function cameraFor(blank: Blank, t: number, pose: readonly Mat[], orbit: Orbit, width: number, height: number): Camera {
   const middle = centreOf(corners(blank, pose));
   const reach = reachAt(blank, t);
   const flat = 1 - during(t, 0, 0.5);
   // Flat on the table it may fill the pane by its real width and height; a folded box needs its whole ball.
   const ball = Math.min(width, height) / (2 * reach);
   const sheet = Math.min(width / blank.bounds.w, height / blank.bounds.h);
-  const scale = (ball * 1.12 * (1 - flat) + sheet * flat) * room * orbit.zoom;
+  const scale = (ball * roomier * (1 - flat) + sheet * flat) * room * orbit.zoom;
   const view = join(facing(angleAt(blank, t, orbit)), move(-middle[0], -middle[1], -middle[2]));
-  return { view, scale, centre: [width / 2 + orbit.x, height / 2 + orbit.y], distance: reach * 5.2 };
+  return { view, scale, centre: [width / 2 + orbit.x, height / 2 + orbit.y], distance: reach * farAway };
 }
 /** The height of the lowest point, for the table under the box. */
 export const lowest = (blank: Blank, pose: readonly Mat[]): number => corners(blank, pose).reduce((low, point) => Math.min(low, point[1]), Number.POSITIVE_INFINITY);

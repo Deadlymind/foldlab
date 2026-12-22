@@ -8,12 +8,12 @@ import { usePrint } from "@/draw/use-type";
 import { t } from "@/i18n";
 import { isWriting } from "@/kit";
 import { tile } from "@/stage/flecks";
-import { loadPictures, paintPattern, textureScale } from "@/stage/paint";
+import { usePrintOn } from "@/stage/use-print-on";
 import { useStage } from "@/stage/use-stage";
 import { useLocale } from "@/use-locale";
 import { type Format, pageBlanks, pageBox } from "./page-box";
 import { SpareBox } from "./spare-box";
-import { viewOver } from "./view-over";
+import { shrink, viewOver } from "./view-over";
 
 /** Below this width the board is printed in three lines, and the words stand under it. The same number is in home.css. */
 const narrow = "(max-width: 1000px)";
@@ -51,9 +51,16 @@ export function Hero() {
   const { stage, turn } = useStage(canvas, awake);
   const [printed, setPrinted] = useState(false);
   const place = useRef({ x: 0, y: 0, scale: 1 });
+  const sharp = useRef(4);
   const turned = useRef({ yaw: 0, pitch: 0 });
   /** Set by the first touch, drag or key. After that the page no longer moves by itself. */
   const taken = useRef(false);
+  const [met, setMet] = useState(false);
+  const take = useCallback(() => {
+    taken.current = true;
+    setMet(true);
+    setAwake(true);
+  }, []);
   const [held, setHeld] = useState(false);
 
   const draw = () => {
@@ -65,15 +72,15 @@ export function Hero() {
     const front = blank.panels[0].face;
     stage.draw({
       pose,
-      camera: { view: viewOver(blank, now, pose, turned.current), scale: scale * ratio, centre: [(x + (front.x + front.w / 2 - blank.bounds.x) * scale) * ratio, (y + (front.y + front.h / 2 - blank.bounds.y) * scale) * ratio], distance },
+      camera: { view: viewOver(blank, now, pose, turned.current), scale: scale * ratio * shrink(now), centre: [(x + (front.x + front.w / 2 - blank.bounds.x) * scale) * ratio, (y + (front.y + front.h / 2 - blank.bounds.y) * scale) * ratio], distance },
       ground: { kind: "page", depth: -0.6 },
-      shadow: 0.5 * during(now, 0, 0.12),
+      shadow: 0.42 * during(now, 0, 0.12),
     });
   };
   const paint = useRef(draw);
   const folding = useFolding(() => paint.current());
   paint.current = draw;
-  const { fold, goal, goTo } = folding;
+  const { fold, goal, goTo, glide } = folding;
 
   // The page is ready first; the stage follows as soon as the browser has a moment.
   useEffect(() => {
@@ -93,11 +100,10 @@ export function Hero() {
 
   const move = useCallback(
     (next: number) => {
-      taken.current = true;
-      setAwake(true);
+      take();
       goTo(next);
     },
-    [goTo],
+    [goTo, take],
   );
 
   // The canvas is larger than the sheet, so that a flap can reach over its edge.
@@ -106,7 +112,8 @@ export function Hero() {
     const holder = sheet.current;
     if (!element || !holder || !stage) return;
     const measure = () => {
-      const ratio = Math.min(2, window.devicePixelRatio || 1, 2800 / Math.max(1, element.clientWidth));
+      // Finer than the screen, which smooths the edges of the large letters.
+      const ratio = Math.min(2, Math.max(1.5, window.devicePixelRatio || 1), 3000 / Math.max(1, element.clientWidth));
       const width = Math.max(1, Math.round(element.clientWidth * ratio));
       const height = Math.max(1, Math.round(element.clientHeight * ratio));
       if (element.width !== width || element.height !== height) {
@@ -117,6 +124,7 @@ export function Hero() {
       const inner = holder.getBoundingClientRect();
       const scale = inner.width / blank.bounds.w;
       place.current = { x: inner.left - outer.left, y: inner.top - outer.top, scale };
+      sharp.current = scale * ratio;
       // The fibres run on from the page into the board.
       const page = holder.closest(".frame")?.getBoundingClientRect() ?? outer;
       stage.setMaterial({ stock: design.stock, inside: design.inside, fibre: { x: blank.bounds.x - (inner.left - page.left) / scale, y: blank.bounds.y - (inner.top - page.top) / scale, size: tile / scale, strength: 1 } });
@@ -130,50 +138,42 @@ export function Hero() {
     return () => watch.disconnect();
   }, [stage, blank, design]);
 
-  useEffect(() => {
-    if (!stage || !print.type.ready) return;
-    let active = true;
-    loadPictures(print.layers).then((images) => {
-      if (!active) return;
-      const texture = document.createElement("canvas");
-      const sharp = place.current.scale * Math.min(2, window.devicePixelRatio || 1);
-      paintPattern(texture, blank.bounds, textureScale(blank.bounds, Math.max(sharp, 4)), { blank, layers: print.layers, grounds: print.grounds, family: print.type.family, images });
-      stage.setPrint(texture, blank.bounds);
-      setPrinted(true);
-      paint.current();
-    });
-    return () => {
-      active = false;
-    };
-  }, [stage, print, blank]);
+  usePrintOn(stage, blank, print, sharp, () => {
+    setPrinted(true);
+    paint.current();
+  });
   // biome-ignore lint/correctness/useExhaustiveDependencies: turn counts what has arrived since
   useEffect(() => paint.current(), [turn]);
 
-  // The free end lifts a little, once, to show that this is board and not a picture.
+  // Once, on arrival, the page folds itself half way and lies down again, so that nobody has to find out that it can.
   useEffect(() => {
     if (!printed || taken.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timers = [0.1, 0].map((to, index) =>
+    const timers = [
       window.setTimeout(() => {
-        if (!taken.current) goTo(to);
-      }, 700 + index * 800),
-    );
+        if (!taken.current) glide(0.46, 1300);
+      }, 350),
+      window.setTimeout(() => {
+        if (!taken.current) glide(0, 1100);
+      }, 2050),
+    ];
     return () => {
       timers.forEach(clearTimeout);
       // Never stay half way when the page is taken over in between.
       if (!taken.current) goTo(0);
     };
-  }, [printed, goTo]);
+  }, [printed, glide, goTo]);
 
   // Where the words stand under the board, reading on folds it.
   useEffect(() => {
     let before = window.scrollY;
     const scrolled = () => {
-      const now = window.scrollY;
+      const now = Math.max(0, window.scrollY);
       const moved = now - before;
       before = now;
       if (!window.matchMedia(narrow).matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       const room = (section.current?.offsetHeight ?? 0) - (sheet.current?.offsetHeight ?? 0);
-      if (room > 40 && now <= room + 400) move(goal.current + moved / (room * 0.8));
+      // Back at the top it lies flat again, wherever it was when the reading began.
+      if (room > 40 && now <= room + 400) move(now === 0 && moved < 0 ? 0 : goal.current + moved / (room * 0.8));
     };
     window.addEventListener("scroll", scrolled, { passive: true });
     return () => window.removeEventListener("scroll", scrolled);
@@ -195,8 +195,7 @@ export function Hero() {
   const drag = useRef<{ x: number; y: number; from: number; way: 1 | -1 | 0; spin: boolean; yaw: number; pitch: number } | null>(null);
   const press = (event: Press<HTMLDivElement>) => {
     if (event.button) return;
-    taken.current = true;
-    setAwake(true);
+    take();
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { x: event.clientX, y: event.clientY, from: goal.current, way: 0, spin: goal.current > 0.995, ...turned.current };
     setHeld(true);
@@ -219,12 +218,19 @@ export function Hero() {
     setHeld(false);
   };
 
+  const start = () => {
+    take();
+    folding.toggle();
+  };
+
   const lifted = fold > 0 && (printed || stage === null);
+  // From here on the hole is empty and has room for words; the box needs the corner they stood in.
+  const open = met && fold > 0.36;
   const closed = fold > 0.9;
   const { steps } = blank;
   const now = stepAt(steps, fold);
   return (
-    <section ref={section} className="hero" data-lifted={lifted || undefined} data-closed={closed || undefined} data-held={held || undefined} style={geometry}>
+    <section ref={section} className="hero" data-lifted={lifted || undefined} data-open={open || undefined} data-closed={closed || undefined} data-held={held || undefined} style={geometry}>
       <h1 className="unseen">This page folds into a box</h1>
       <div className="hero-stage">
         <div className="hero-board">
@@ -236,7 +242,7 @@ export function Hero() {
             ))}
             {stage === null && fold > 0 && <SpareBox blank={blank} design={design} fold={fold} />}
           </div>
-          <div className="hero-inside" inert={!closed}>
+          <div className="hero-inside" inert={!open}>
             <p>One sheet, one cut, no lid to lose. Now it is yours.</p>
             <a className="button white" href={`/editor/?page=${format}`}>
               Open this box in the editor
@@ -246,11 +252,9 @@ export function Hero() {
           <div className="hero-grip" onPointerDown={press} onPointerMove={pull} onPointerUp={release} onPointerCancel={release} aria-hidden="true" />
         </div>
         <div className="hero-fold">
-          <FoldSlider folding={{ ...folding, goTo: move, toggle: () => { taken.current = true; setAwake(true); folding.toggle(); } }} moments={steps}>
-            {t("Drag the board, or use the arrow keys.")}
-          </FoldSlider>
+          <FoldSlider folding={{ ...folding, goTo: move, toggle: start }} moments={steps} invite={met && fold > 0.004 ? undefined : format === "wide" ? t("Drag the board, or use the arrow keys.") : t("Drag the board, or read on and it folds by itself.")} />
         </div>
-        <div className="hero-words">
+        <div className="hero-words" inert={open && format === "wide"}>
           <p>Draw a box from three measurements, put your artwork on its panels and print the pattern at actual size.</p>
           <a className="button ink" href="/editor/">
             Design your own box

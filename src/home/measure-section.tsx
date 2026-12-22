@@ -7,11 +7,12 @@ import { nest } from "@/box/nest";
 import { structureOf } from "@/box/structures";
 import { DrawingBoard } from "@/draw/drawing-board";
 import { Figured } from "@/draw/figured";
+import { count, sizeText } from "@/draw/numbers";
 import { Pattern } from "@/draw/pattern";
 import { Rulers } from "@/draw/rulers";
 import { SheetPicture } from "@/draw/sheet-picture";
 import type { PrintOf } from "@/draw/use-type";
-import { locale, plural, t } from "@/i18n";
+import { plural, t } from "@/i18n";
 import { useLocale } from "@/use-locale";
 
 const structure = structureOf("carton");
@@ -22,10 +23,9 @@ export function MeasureSection({ design, blank, print, onChange, link }: { desig
   // The drawing follows the hand; the sheet beside it may come a moment later.
   const settled = useDeferredValue(blank);
   const { each, used, spots, cut, crease, sheets } = useMemo(() => nest(settled, linesOf(settled), plainSheet, 350), [settled]);
-  const number = (value: number, digits = 0) => new Intl.NumberFormat(locale(), { maximumFractionDigits: digits }).format(value);
   const percent = Math.round(used * 100);
-  const size = `${number(plainSheet.width)} × ${number(plainSheet.height)} mm`;
-  const count = plural(each, "{count} box from one sheet of {size}", "{count} boxes from one sheet of {size}", { size });
+  const size = sizeText([plainSheet.width, plainSheet.height]);
+  const boxes = plural(each, "{count} box from one sheet of {size}", "{count} boxes from one sheet of {size}", { size });
   return (
     <section className="measure on-board" aria-labelledby="measure-title">
       <div className="measure-words">
@@ -37,11 +37,11 @@ export function MeasureSection({ design, blank, print, onChange, link }: { desig
         <Rulers blank={blank} structure={structure} measures={design} onChange={onChange} onHold={setHeld} />
       </DrawingBoard>
       <div className="measure-sheet">
-        <p className="measure-count">{each ? <Figured sentence={count} figure={each} /> : t("This box is too large for a sheet of {size}.", { size })}</p>
-        <SheetPicture blank={settled} sheet={plainSheet} spots={spots} stock={design.stock} name="measure-sheet" label={count} />
+        <p className="measure-count">{each ? <Figured sentence={boxes} figure={each} /> : t("This box is too large for a sheet of {size}.", { size })}</p>
+        <SheetPicture blank={settled} sheet={plainSheet} spots={spots} stock={design.stock} name="measure-sheet" label={boxes} />
         {each > 0 && (
           <p>
-            {t("{used} % of the board becomes box, {waste} % is offcut. A hundred boxes take {sheets} sheets, {cut} m of cutting and {crease} m of creasing.", { used: number(percent), waste: number(100 - percent), sheets: number(sheets), cut: number(cut), crease: number(crease) })}
+            {t("{used} % of the board becomes box, {waste} % is offcut. A hundred boxes take {sheets} sheets, {cut} m of cutting and {crease} m of creasing.", { used: count(percent), waste: count(100 - percent), sheets: count(sheets), cut: count(cut), crease: count(crease) })}
           </p>
         )}
         <a className="button ink" href={link}>

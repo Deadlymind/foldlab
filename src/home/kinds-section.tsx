@@ -8,7 +8,8 @@ import { solidShapes } from "@/draw/solid-picture";
 const board = 0.5;
 /** How far each one folds while it is looked at: far enough to see how it will close, not so far that it hides it. */
 const rise: Record<Structure["id"], number> = { carton: 0.36, mailer: 0.34, tray: 0.3, pillow: 0.5, gable: 0.42, open: 0.5, sleeve: 0.55 };
-const colours = { stock: "#cfa173", inside: "#b98a5c" };
+/** Only the light is taken from the drawing. The colour of the board comes from the style sheet: it is white where the ground is kraft. */
+const plain = { stock: "#ffffff", inside: "#ffffff" };
 
 function Kind({ structure }: { structure: Structure }) {
   const blank = useMemo(() => structure.build({ ...structure.sample, board }), [structure]);
@@ -44,10 +45,10 @@ function Kind({ structure }: { structure: Structure }) {
     <li style={{ "--w": w, "--h": h } as CSSProperties}>
       <a href={`/editor/?box=${structure.id}`} onPointerEnter={() => go(1)} onPointerLeave={() => go(0)} onFocus={() => go(1)} onBlur={() => go(0)}>
         <svg className="kind-picture" viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} aria-hidden="true">
-          {solidShapes(drawing, colours, { x: 0, y: 0 }, 1).map(({ d, colour, cuts, creases }, index) => (
+          {solidShapes(drawing, plain, { x: 0, y: 0 }, 1).map(({ d, print, light, cuts, creases }, index) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: the pieces are in drawing order and have no other name
             <g key={index}>
-              <path d={d} fill={colour} stroke={colour} strokeWidth=".3" fillRule="evenodd" />
+              <path d={d} className={print ? "kind-print" : "kind-inside"} style={{ "--light": `${(light * 100).toFixed(1)}%` } as CSSProperties} fillRule="evenodd" />
               <path d={creases} className="solid-crease" />
               <path d={cuts} className="solid-cut" />
             </g>

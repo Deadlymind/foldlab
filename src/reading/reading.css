@@ -174,15 +174,13 @@
   font-weight: 700;
   fill: var(--text);
 }
+.named text {
+  fill: #2b1a0f;
+}
 .sized .size-line {
   fill: none;
   stroke: var(--text);
   stroke-width: 1.4;
-}
-.named .pattern-crease,
-.named .pattern-cut,
-.named .pattern-glue {
-  vector-effect: non-scaling-stroke;
 }
 .folding {
   margin-top: clamp(72px, 8.5vw, 140px);

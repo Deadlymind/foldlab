@@ -12,6 +12,8 @@ export type Folding = {
   goal: RefObject<number>;
   playing: boolean;
   goTo: (goal: number) => void;
+  /** Goes there in a time of its own, for a motion that shows something. Any other call takes over at once. */
+  glide: (to: number, milliseconds: number) => void;
   toggle: () => void;
 };
 
@@ -23,6 +25,7 @@ export function useFolding(onFrame: () => void, start = 0): Folding {
   const now = useRef(start);
   const goal = useRef(start);
   const speed = useRef(0);
+  const tour = useRef<{ from: number; to: number; start: number; long: number } | null>(null);
   const frame = useRef(0);
   const [fold, setFold] = useState(start);
   const [playing, setPlaying] = useState(false);
@@ -42,11 +45,19 @@ export function useFolding(onFrame: () => void, start = 0): Folding {
           setPlaying(false);
         }
       }
-      now.current += (goal.current - now.current) * (still() ? 1 : 1 - Math.exp(-passed * 14));
-      if (Math.abs(goal.current - now.current) < 0.0008) now.current = goal.current;
+      if (tour.current) {
+        const { from, to, start, long } = tour.current;
+        const share = Math.min(1, Math.max(0, (time - start) / long));
+        now.current = from + (to - from) * share * share * (3 - 2 * share);
+        goal.current = now.current;
+        if (share === 1) tour.current = null;
+      } else {
+        now.current += (goal.current - now.current) * (still() ? 1 : 1 - Math.exp(-passed * 14));
+        if (Math.abs(goal.current - now.current) < 0.0008) now.current = goal.current;
+      }
       setFold(now.current);
       paint.current();
-      frame.current = now.current === goal.current && !speed.current ? 0 : requestAnimationFrame(step);
+      frame.current = now.current === goal.current && !speed.current && !tour.current ? 0 : requestAnimationFrame(step);
     };
     frame.current = requestAnimationFrame(step);
   }, []);
@@ -61,13 +72,23 @@ export function useFolding(onFrame: () => void, start = 0): Folding {
   const goTo = useCallback(
     (next: number) => {
       speed.current = 0;
+      tour.current = null;
       goal.current = Math.min(1, Math.max(0, next));
       setPlaying(false);
       run();
     },
     [run],
   );
+  const glide = useCallback(
+    (to: number, long: number) => {
+      speed.current = 0;
+      tour.current = { from: now.current, to, start: performance.now(), long };
+      run();
+    },
+    [run],
+  );
   const toggle = useCallback(() => {
+    tour.current = null;
     if (speed.current) {
       goTo(now.current);
       return;
@@ -82,5 +103,5 @@ export function useFolding(onFrame: () => void, start = 0): Folding {
     run();
   }, [goTo, run]);
 
-  return { fold, now, goal, playing, goTo, toggle };
+  return { fold, now, goal, playing, goTo, glide, toggle };
 }

@@ -35,7 +35,7 @@
 .only-tall {
   display: none;
 }
-/* Flat, the blank is the page itself: only its lines and its print show. */
+/* Flat, the blank is the page itself: only its lines and its print show, as real type. */
 .hero :is(.pattern-stock, .pattern-glue) {
   display: none;
 }
@@ -54,12 +54,13 @@
 .hero[data-lifted] .pattern-board {
   visibility: hidden;
 }
+/* The canvas reaches up behind the header, so that a rising lid is not cut off there. */
 .hero-canvas {
   position: absolute;
   z-index: 2;
-  inset: 0;
+  inset: calc(var(--header) * -1) 0 0;
   width: 100%;
-  height: 100%;
+  height: calc(100% + var(--header));
   max-width: none;
   pointer-events: none;
 }
@@ -87,7 +88,8 @@
   margin-left: calc(var(--mm) * -26);
 }
 .hero-inside {
-  z-index: 1;
+  z-index: 4;
+  pointer-events: none;
   grid-area: 3 / 2 / 4 / 3;
   align-self: center;
   display: grid;
@@ -99,8 +101,9 @@
   opacity: 0;
   transition: opacity 0.2s;
 }
-.hero[data-closed] .hero-inside {
+.hero[data-open] .hero-inside {
   opacity: 1;
+  pointer-events: auto;
 }
 .hero-inside p {
   font-size: clamp(1.6rem, 3.1cqw, 3.1rem);
@@ -117,7 +120,7 @@
 }
 .hero-fold {
   grid-row: 2 / 3;
-  align-self: center;
+  align-self: start;
 }
 .hero-words {
   grid-row: 4 / 6;
@@ -127,10 +130,18 @@
   justify-items: start;
   padding-block: clamp(14px, 2.2svh, 26px) 20px;
 }
+.hero-words {
+  transition: opacity 0.2s;
+}
 .hero-words p {
   font-size: clamp(1.0625rem, 0.8rem + 0.55cqw, 1.3rem);
   line-height: 1.35;
   max-width: 32em;
+}
+@media (min-width: 1001px) {
+  .hero[data-open] .hero-words {
+    opacity: 0;
+  }
 }
 .hero-steps {
   position: absolute;
@@ -179,6 +190,10 @@ html[dir="rtl"] :is(.hero-fold, .hero-words, .hero-inside, .hero-steps) {
     background: var(--ground) url("/board.svg");
     border-bottom: 1.5px dashed var(--score);
   }
+  .hero-canvas {
+    inset: 0;
+    height: 100%;
+  }
   .dark .hero-board {
     background-image: none;
   }
@@ -205,6 +220,9 @@ html[dir="rtl"] :is(.hero-fold, .hero-words, .hero-inside, .hero-steps) {
   .hero-words,
   .hero-steps {
     padding-inline: var(--side);
+  }
+  .hero-fold {
+    padding-top: 16px;
   }
   .hero-words {
     padding-block: 22px 26px;
@@ -241,20 +259,19 @@ html[dir="rtl"] :is(.hero-fold, .hero-words, .hero-inside, .hero-steps) {
   }
 }
 
-/* Three measurements, on the drawing itself */
+/* Three measurements, on the drawing itself. The sheet stands beside heading and drawing, from top to bottom. */
 .measure {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: clamp(28px, 3.4vw, 56px) clamp(32px, 5vw, 96px);
-  align-items: center;
+  grid-template:
+    "words sheet" auto
+    "board sheet" 1fr / minmax(0, 7fr) minmax(0, 5fr);
+  gap: clamp(20px, 3vw, 44px) clamp(32px, 5vw, 96px);
   padding: clamp(72px, 8.5vw, 140px) var(--side);
 }
 .measure-words {
-  grid-column: 1 / -1;
+  grid-area: words;
   display: grid;
-  grid-template-columns: subgrid;
-  align-items: end;
-  gap: 18px clamp(32px, 5vw, 96px);
+  gap: 18px;
 }
 .measure-words p {
   max-width: 27em;
@@ -262,9 +279,12 @@ html[dir="rtl"] :is(.hero-fold, .hero-words, .hero-inside, .hero-steps) {
   line-height: 1.4;
 }
 .measure .drawing-board {
-  --tall: clamp(380px, 66svh, 660px);
+  --tall: clamp(380px, 62svh, 640px);
+  grid-area: board;
 }
 .measure-sheet {
+  grid-area: sheet;
+  align-self: end;
   display: grid;
   gap: 20px;
   justify-items: start;
@@ -288,9 +308,8 @@ html[dir="rtl"] :is(.hero-fold, .hero-words, .hero-inside, .hero-steps) {
   max-width: 32em;
 }
 @media (max-width: 900px) {
-  .measure,
-  .measure-words {
-    grid-template-columns: minmax(0, 1fr);
+  .measure {
+    grid-template: "words" "board" "sheet" / minmax(0, 1fr);
   }
   .measure .drawing-board {
     --tall: 74svh;
@@ -334,6 +353,26 @@ html[dir="rtl"] :is(.hero-fold, .hero-words, .hero-inside, .hero-steps) {
   height: calc(var(--mm) * var(--h));
   overflow: visible;
   margin-bottom: 16px;
+}
+.kinds {
+  --board-print: #cfa173;
+  --board-inside: #b98a5c;
+}
+.dark .kinds {
+  --board-print: #f7f3ec;
+  --board-inside: #e3cdb0;
+}
+.kind-print,
+.kind-inside {
+  fill: color-mix(in srgb, var(--side-colour) var(--light), #3d1f08);
+  stroke: color-mix(in srgb, var(--side-colour) var(--light), #3d1f08);
+  stroke-width: 0.3;
+}
+.kind-print {
+  --side-colour: var(--board-print);
+}
+.kind-inside {
+  --side-colour: var(--board-inside);
 }
 .kinds strong {
   font-size: 1.75rem;
@@ -386,39 +425,8 @@ html[dir="rtl"] :is(.hero-fold, .hero-words, .hero-inside, .hero-steps) {
   grid-column: 1 / -1;
   max-width: 13em;
 }
-.page-picture {
-  width: 100%;
-  height: auto;
+.files .page-picture {
   max-height: 74svh;
-}
-.page-paper {
-  fill: #ffffff;
-}
-:is(.page-cut, .page-crease, .page-join, .page-frame, .page-ruler) {
-  fill: none;
-  vector-effect: non-scaling-stroke;
-}
-.page-cut {
-  stroke: #c81e1e;
-  stroke-width: 1.6;
-}
-.page-crease {
-  stroke: #1c5bb8;
-  stroke-width: 1.2;
-  stroke-dasharray: 6 4;
-}
-.page-join {
-  stroke: #6d6258;
-  stroke-width: 1;
-  stroke-dasharray: 3 3;
-}
-.page-frame {
-  stroke: #b8aea2;
-  stroke-width: 1;
-}
-.page-ruler {
-  stroke: #2b1a0f;
-  stroke-width: 1.4;
 }
 .files-layers {
   display: grid;
@@ -511,7 +519,7 @@ html[dir="rtl"] :is(.hero-fold, .hero-words, .hero-inside, .hero-steps) {
   .files-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .page-picture {
+  .files .page-picture {
     max-height: 60svh;
   }
 }

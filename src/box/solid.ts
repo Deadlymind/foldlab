@@ -3,15 +3,14 @@
 // every pose. It serves small pictures, the first paint and browsers without WebGL.
 import type { Blank } from "./blank";
 import { add, apply, applyTurn, dot, join, type Mat, minus, radians, turn, unit, type Vec } from "./matrix";
-import type { Point } from "./shapes";
-import { boundsOf } from "./shapes";
+import { type Edge, rimsOf } from "./rims";
+import { boundsOf, type Point } from "./shapes";
 
 export type View = { yaw: number; pitch: number };
 
 /** Turns the box in front of the viewer: around its upright axis first, then towards the eye. */
 export const facing = ({ yaw, pitch }: View): Mat => join(turn([1, 0, 0], radians(pitch)), turn([0, 1, 0], radians(yaw)));
 
-type Edge = "cut" | "crease" | "none";
 type Piece = { facet: number; loops: { points: Vec[]; edges: Edge[] }[]; normal: Vec; offset: number };
 type Node = { normal: Vec; offset: number; pieces: Piece[]; front?: Node; back?: Node };
 
@@ -96,39 +95,12 @@ export const lightOn = (normal: Vec): number => 1 + 0.5 * (Math.max(0, dot(norma
 export function solid(blank: Blank, pose: readonly Mat[], view: View, far = 3.4): Drawing {
   const look = facing(view);
   const every: Vec[] = [];
-  // Edges that a hinge holds together are creases; the rest are cut edges.
-  const holds = new Set(blank.joined.flatMap(([a, b]) => [`${a}-${b}`, `${b}-${a}`]));
-  const edgeKey = ([x1, y1]: Point, [x2, y2]: Point): string => {
-    const one = `${x1.toFixed(3)},${y1.toFixed(3)}`;
-    const two = `${x2.toFixed(3)},${y2.toFixed(3)}`;
-    return one < two ? `${one} ${two}` : `${two} ${one}`;
-  };
-  const owners = new Map<string, number[]>();
-  blank.facets.forEach((facet, index) => {
-    facet.outline.forEach((point, at) => {
-      const key = edgeKey(point, facet.outline[(at + 1) % facet.outline.length]);
-      const list = owners.get(key);
-      if (list) list.push(index);
-      else owners.set(key, [index]);
-    });
-  });
-  const pieces = blank.facets.map((facet, index): Piece => {
+  const rims = rimsOf(blank);
+  const pieces = blank.facets.map((_, index): Piece => {
     const mat = join(look, pose[index]);
-    const loop = (shape: readonly Point[], outer: boolean) => {
-      const points = shape.map(([x, y]) => apply(mat, [x, -y, 0]));
-      if (outer) every.push(...points);
-      const edges = shape.map((point, at): Edge => {
-        const others = outer ? (owners.get(edgeKey(point, shape[(at + 1) % shape.length])) ?? []) : [];
-        const other = others.find((one) => one !== index);
-        if (other === undefined) return "cut";
-        const panel = blank.facets[other].panel;
-        if (panel === facet.panel) return "none";
-        return holds.has(`${panel}-${facet.panel}`) ? "crease" : "cut";
-      });
-      return { points, edges };
-    };
+    const loops = rims[index].map(({ points, edges }) => ({ points: points.map(([x, y]) => apply(mat, [x, -y, 0])), edges: [...edges] }));
+    every.push(...loops[0].points);
     const normal = applyTurn(mat, [0, 0, 1]);
-    const loops = [loop(facet.outline, true), ...facet.holes.map((hole) => loop(hole, false))];
     return { facet: index, loops, normal, offset: dot(normal, loops[0].points[0]) };
   });
 

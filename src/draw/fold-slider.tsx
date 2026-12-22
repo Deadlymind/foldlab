@@ -1,6 +1,6 @@
 "use client";
 import { Pause, Play } from "lucide-react";
-import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 import type { Step } from "@/box/blank";
 import { t } from "@/i18n";
 import { useLocale } from "@/use-locale";
@@ -11,7 +11,7 @@ const steps: Record<string, number> = { ArrowRight: 0.04, ArrowUp: 0.04, ArrowLe
 export const stepAt = (list: readonly Step[], fold: number): number => Math.max(0, list.findIndex(({ until }) => fold <= until + 1e-6));
 
 /** Folds and unfolds. The line is a crease; its marks are the moments where one step ends and the next begins. */
-export function FoldSlider({ folding, moments, children }: { folding: Folding; moments: readonly Step[]; children?: ReactNode }) {
+export function FoldSlider({ folding, moments, invite }: { folding: Folding; moments: readonly Step[]; /** Stands in place of the instruction while nothing has been folded. */ invite?: string }) {
   useLocale();
   const { fold, goal, playing, goTo, toggle } = folding;
   const key = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -32,7 +32,7 @@ export function FoldSlider({ folding, moments, children }: { folding: Folding; m
         <span>Fold</span>
         <input type="range" className="crease-range" min={0} max={100} step={1} value={Math.round(fold * 100)} aria-valuetext={t("{percent} % folded", { percent: Math.round(fold * 100) })} onKeyDown={key} onChange={(event) => goTo(event.currentTarget.valueAsNumber / 100)} style={{ "--done": `${fold * 100}%` } as CSSProperties} />
       </label>
-      <p className="fold-step">{fold < 0.004 && children ? children : t(moments[step].text)}</p>
+      <p className="fold-step">{invite ?? t(moments[step].text)}</p>
     </div>
   );
 }
