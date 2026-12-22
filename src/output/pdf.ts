@@ -7,6 +7,7 @@ import { edge, foot, overlap, type Page, type Pages, type PaperId, pagesOf } fro
 import type { Layer } from "@/box/print";
 import type { Rect } from "@/box/shapes";
 import { glueHatch } from "@/box/svg";
+import { rtl } from "@/i18n";
 import { type Pictures, paintPattern } from "@/stage/paint";
 
 const point = 72 / 25.4;
@@ -148,6 +149,9 @@ async function drawFoot(file: PDFDocument, sheet: PDFPage, { text, family }: Pdf
   context.stroke();
   context.font = `400 2.8px ${family}`;
   context.textBaseline = "alphabetic";
+  // The caption keeps its place in every language, only its words run the other way.
+  context.direction = rtl() ? "rtl" : "ltr";
+  context.textAlign = "left";
   const map = Math.min(10, 22 / Math.max(1, pages.columns));
   const mapWidth = pages.pages.length > 1 ? map * pages.columns * 0.75 + 4 : 0;
   context.fillText(text.scale, 0, 12, wide - mapWidth);

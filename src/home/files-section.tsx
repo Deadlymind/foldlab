@@ -11,6 +11,7 @@ import type { PrintOf } from "@/draw/use-type";
 import { plural, t } from "@/i18n";
 import { fileName, save, toast } from "@/kit";
 import { paperHere, plainOptions } from "@/output/options";
+import { reasonOf } from "@/output/reason";
 import { useLocale } from "@/use-locale";
 
 type Format = "pdf" | "svg" | "dxf" | "png";
@@ -60,7 +61,7 @@ export function FilesSection({ design, blank, print, link }: { design: Design; b
       const blob = format === "pdf" ? await files.pdfOf(design, options) : format === "svg" ? await files.svgOf(design, options) : format === "dxf" ? files.dxfOf(design) : await files.pictureOf(design, 1, { yaw: 0, pitch: 0, zoom: 1, x: 0, y: 0 });
       save(blob, fileName(titleOf(design), format));
     } catch (error) {
-      toast.error(t("The file could not be made."), { description: error instanceof Error ? error.message : undefined });
+      toast.error(t("The file could not be made."), { description: reasonOf(error) });
     } finally {
       setBusy(undefined);
     }

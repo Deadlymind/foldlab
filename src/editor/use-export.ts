@@ -6,6 +6,7 @@ import { titleOf } from "@/box/title";
 import { t } from "@/i18n";
 import { fileName, save, toast } from "@/kit";
 import type { Options } from "@/output/options";
+import { reasonOf } from "@/output/reason";
 import type { Orbit } from "@/stage/camera";
 import { boxFile, ending } from "./box-file";
 
@@ -62,7 +63,7 @@ export function useExport(design: Design, options: Options, stand: Stand): Expor
         const file = await make(format);
         save(file, file.name);
       } catch (error) {
-        toast.error(t("The file could not be made."), { description: error instanceof Error ? t(error.message) : undefined });
+        toast.error(t("The file could not be made."), { description: reasonOf(error) });
       } finally {
         working.current = false;
         setBusy(undefined);

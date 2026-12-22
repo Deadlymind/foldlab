@@ -30,7 +30,28 @@ export async function inLongWords(page: Page): Promise<void> {
   }
 }
 
-/** Words that stick out of their own box, or are cut off by it. */
+/** Words that are broken in the middle, because there is no room for them on a line. */
+export async function broken(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const found = new Set<string>();
+    for (const element of document.querySelectorAll<HTMLElement>(":is(main, dialog[open]) :is(h1, h2, h3, a, button, label, legend, dt, strong, summary)")) {
+      if (element.closest(".unseen, [inert], [data-kit], [data-user-content], [translate=no]") || !element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+        for (const match of (text.nodeValue ?? "").matchAll(/[\p{L}\p{N}]{2,}/gu)) {
+          const range = document.createRange();
+          range.setStart(text, match.index);
+          range.setEnd(text, match.index + match[0].length);
+          const parts = [...range.getClientRects()].filter(({ width }) => width > 0);
+          if (parts.some(({ top }) => Math.abs(top - parts[0].top) > parts[0].height / 2)) found.add(`${element.tagName.toLowerCase()} "${match[0]}"`);
+        }
+      }
+    }
+    return [...found].slice(0, 14);
+  });
+}
+
+/** Words that stick out of their own box or are cut off by it, and fields that are too narrow for their number. */
 export async function cramped(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const found = new Set<string>();
@@ -38,6 +59,9 @@ export async function cramped(page: Page): Promise<string[]> {
       const style = getComputedStyle(element);
       if (style.display === "inline" || style.position === "absolute" || !element.clientWidth || /auto|scroll/.test(style.overflowX) || element.closest(".unseen, [inert], [data-kit]") || !element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
       if (element.scrollWidth > element.clientWidth + 2) found.add(`${element.tagName.toLowerCase()}.${element.className} "${(element.textContent ?? "").trim().slice(0, 50)}" needs ${element.scrollWidth}, has ${element.clientWidth}`);
+    }
+    for (const field of document.querySelectorAll<HTMLInputElement>(":is(main, dialog[open]) input[type=text]")) {
+      if (field.checkVisibility({ visibilityProperty: true }) && field.scrollWidth > field.clientWidth + 1) found.add(`the field "${field.getAttribute("aria-label") ?? ""}" cuts "${field.value}"`);
     }
     return [...found].slice(0, 14);
   });

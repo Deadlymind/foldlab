@@ -76,6 +76,16 @@ describe("print on a panel", () => {
   it("knows the words on a panel", () => {
     expect(wordsOn(areaOf(starter(), "back"))).toBe("Contents: nothing, Open. Sit down. Leave it at that.");
   });
+  it("sets the sentences of the sample on lines of their own in any script", () => {
+    const linesIn = (foreign: string) => {
+      const design = starter((words) => (words.startsWith("Open.") ? foreign : words));
+      const item = itemOf(design, "back", "back-line");
+      return item?.kind === "text" ? item.text.split("\n") : [];
+    };
+    expect(linesIn("Öffnen. Hinsetzen. Dabei belassen.")).toEqual(["Öffnen.", "Hinsetzen.", "Dabei belassen."]);
+    expect(linesIn("\u5f00\u3002\u5750\u3002\u505c\u3002")).toEqual(["\u5f00\u3002", "\u5750\u3002", "\u505c\u3002"]);
+    expect(linesIn("\u0916\u094b\u0932\u0947\u0902\u0964 \u092c\u0948\u0920\u0947\u0902\u0964")).toHaveLength(2);
+  });
 });
 
 describe("the other side", () => {

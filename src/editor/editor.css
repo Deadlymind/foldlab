@@ -922,9 +922,15 @@ p.warning,
 .item-list svg:last-child:not(:first-child) {
   color: var(--cut);
 }
+/* Where the name of the thing and what can be done with it do not fit side by side, they stand below each other. */
 .settings-head:has(.item-actions) {
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
+}
+.settings-head:has(.item-actions) h2 {
+  max-width: 100%;
 }
 .item-actions {
   display: flex;
@@ -1040,10 +1046,10 @@ p.warning,
   height: 40px;
 }
 .settings .measure-field {
+  --least: 6ch;
   justify-self: start;
 }
 .settings .measure-field input {
-  width: 6ch;
   min-height: 38px;
 }
 .settings .measure-hint {
@@ -1311,16 +1317,13 @@ p.warning,
   align-items: center;
 }
 .settings .wide-number .measure-field input {
-  width: 9ch;
+  --least: 9ch;
   font-size: 1.25rem;
 }
 .sheet-size {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-.settings .sheet-size .measure-field input {
-  width: 6.2ch;
 }
 .settings .sheet-size .measure-hint {
   inset-inline: 0 auto;
@@ -1993,7 +1996,7 @@ p.warning,
     margin-inline: 0 -8px;
     background: var(--ground);
   }
-  .settings-head {
+  .settings-head:not(:has(.item-actions)) {
     padding-inline-end: 44px;
   }
   .settings-head h2 {

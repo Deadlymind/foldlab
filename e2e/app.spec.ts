@@ -8,7 +8,7 @@ import { linesOf } from "../src/box/lines";
 import { nest } from "../src/box/nest";
 import { pagesOf } from "../src/box/pages";
 import { structureOf } from "../src/box/structures";
-import { cramped, inLongWords } from "./long-words";
+import { broken, cramped, inLongWords } from "./long-words";
 import { png } from "./samples";
 import { overflow, settle, shoot, sizes, watch } from "./site";
 
@@ -734,6 +734,7 @@ test("works on a phone that is held sideways", async ({ browser }) => {
     await page.getByLabel("Words").fill("Sideways");
     await expect(printed(page, "Sideways")).toHaveCount(1);
     await page.waitForTimeout(400);
+    expect([...(await cramped(page)), ...(await broken(page))]).toEqual([]);
     await shoot(page, `${name}-text`);
     expect(await cutOff(page)).toEqual([]);
     await page.getByRole("button", { name: "Close the settings" }).tap();
@@ -757,11 +758,21 @@ test("holds in windows of other sizes", async ({ page }) => {
     await page.goto("/");
     await settle(page, 900);
     await shoot(page, `app-size-${width}-home`);
-    expect(await overflow(page)).toEqual([]);
+    const flawless = async () => expect([...(await overflow(page)), ...(await cramped(page)), ...(await broken(page))], `at ${width} px`).toEqual([]);
+    await flawless();
     await openEditor(page);
     await page.waitForTimeout(500);
     await shoot(page, `app-size-${width}-editor`);
-    expect(await overflow(page)).toEqual([]);
+    await flawless();
+    // Inches with three decimals are the longest numbers.
+    await page.getByRole("radio", { name: "in", exact: true }).check();
+    await hold(page, "Spare time on Front").click();
+    await page.waitForTimeout(400);
+    await shoot(page, `app-size-${width}-item`);
+    await flawless();
+    await tab(page, "Sheet").click();
+    await page.waitForTimeout(400);
+    await flawless();
   }
 });
 

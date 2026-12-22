@@ -45,6 +45,6 @@ const BenchContext = createContext<Bench | undefined>(undefined);
 export const BenchProvider = BenchContext.Provider;
 export function useBench(): Bench {
   const bench = useContext(BenchContext);
-  if (!bench) throw new Error("This part belongs into the workspace.");
+  if (!bench) throw new Error("This part belongs in the workspace.");
   return bench;
 }

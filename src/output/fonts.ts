@@ -11,8 +11,8 @@ const covers = (range: string, letters: readonly number[]): boolean => {
 };
 
 async function asData(address: string): Promise<string> {
-  const response = await fetch(address);
-  if (!response.ok) throw new Error(`The font at ${address} did not load.`);
+  const response = await fetch(address).catch(() => undefined);
+  if (!response?.ok) throw new Error("A font did not load. Check your connection and try again.");
   const bytes = new Uint8Array(await response.arrayBuffer());
   let raw = "";
   for (let index = 0; index < bytes.length; index += 8192) raw += String.fromCharCode(...bytes.subarray(index, index + 8192));

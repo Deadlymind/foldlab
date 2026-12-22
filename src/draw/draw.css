@@ -175,7 +175,8 @@
   font-variant-numeric: tabular-nums;
 }
 .measure-field input {
-  width: 5ch;
+  /* Wide enough for what stands in it, also for inches with three decimals. */
+  width: max(var(--least, 5ch), var(--chars) * 1ch + 14px);
   min-height: 34px;
   padding: 0 6px;
   border: 0;

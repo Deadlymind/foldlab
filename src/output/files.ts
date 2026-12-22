@@ -31,7 +31,7 @@ export async function pdfOf(design: Design, options: Options, onProgress?: (done
   const { family, layers, grounds, images } = await ready(design, blank);
   const { makePdf } = await import("./pdf");
   const title = titleOf(design);
-  const extra = options.guide ? [await (await import("./guide-page")).guidePage(blank, { title, size: t("{name}, {size}", { name: t(structureOf(design.structure).name), size: sizeText([design.w, design.d, design.h]) }), legend: { cut: t("Cut"), crease: t("Fold"), glue: t("Glue") }, steps: blank.steps.map(({ text }) => t(text)) }, design, options.paper, family)] : [];
+  const extra = options.guide ? [await (await import("./guide-page")).guidePage(blank, { title, size: t("{name}, {size}", { name: t(structureOf(design.structure).name), size: sizeText([design.w, design.d, design.h]) }), legend: { cut: t("Cut lines"), crease: t("Fold lines"), glue: t("Glue area") }, steps: blank.steps.map(({ text }) => t(text)) }, design, options.paper, family)] : [];
   const bytes = await makePdf({
     blank,
     lines,
@@ -107,4 +107,4 @@ export async function pictureOf(design: Design, fold: number, orbit: import("@/s
     canvas.width = 1;
   }
 }
-const blobOf = (canvas: HTMLCanvasElement): Promise<Blob> => new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("The picture could not be made."))), "image/png"));
+const blobOf = (canvas: HTMLCanvasElement): Promise<Blob> => new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("The picture is too large for this browser."))), "image/png"));

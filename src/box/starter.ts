@@ -18,6 +18,9 @@ const places: Record<StructureId, { words: string; side?: string; top?: string; 
   sleeve: { words: "back", side: "left" },
 };
 
+/** Every sentence on a line of its own, whatever a language puts at its end. */
+const sentences = (words: string): string => words.replace(/([.!?\u06d4\u061f\u0964\u3002\uff0e\uff01\uff1f])\s*(?=\S)/g, "$1\n");
+
 export function starter(say: Say = (words) => words, id: StructureId = "carton"): Design {
   const structure = structureOf(id);
   const design: Design = { ...bare, structure: id, ...structure.sample };
@@ -44,7 +47,7 @@ export function starter(say: Say = (words) => words, id: StructureId = "carton")
   );
   on(words, (tall) => {
     const title = say("Contents: nothing");
-    const lines = say("Open.\nSit down.\nLeave it at that.");
+    const lines = sentences(say("Open. Sit down. Leave it at that."));
     if (tall < 0.55) return [text("back-name", title, { y: low ?? 0.5, size: low ? 0.29 : 0.34, stretch: 75 })];
     if (tall < 1.15) return [text("back-name", title, { y: 0.27, size: 0.14, stretch: 75 }), text("back-line", lines, { y: 0.66, size: 0.11, weight: 600, stretch: 87.5 })];
     return [text("back-name", title, { y: 0.2, size: 0.14, stretch: 75 }), text("back-line", lines, { y: 0.5, size: 0.12, weight: 600, stretch: 87.5 }), motif("back-up", "up", { y: 0.83, size: 0.2, colour: "ink" })];

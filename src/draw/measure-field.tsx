@@ -1,5 +1,5 @@
 "use client";
-import { type KeyboardEvent, useId, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, useId, useState } from "react";
 import { clamp } from "@/box/shapes";
 import { t } from "@/i18n";
 import { useLocale } from "@/use-locale";
@@ -50,9 +50,10 @@ export function MeasureField({ label, value, range, unit, step = 1, onChange, su
     event.preventDefault();
     event.stopPropagation();
   };
+  const shown = draft ?? show(value);
   const between = t("{low} to {high} {unit}", unit ? { low: show(low), high: show(high), unit: unitName(unit) } : { low: count(low, digits), high: count(high, digits), unit: suffix }).trim();
   return (
-    <span className={`measure-field ${className}`} data-wrong={wrong || undefined}>
+    <span className={`measure-field ${className}`} data-wrong={wrong || undefined} style={{ "--chars": Math.min(shown.length, 14) } as CSSProperties}>
       <input
         type="text"
         inputMode="decimal"
@@ -61,7 +62,7 @@ export function MeasureField({ label, value, range, unit, step = 1, onChange, su
         aria-label={label}
         aria-invalid={wrong || undefined}
         aria-describedby={wrong ? hint : undefined}
-        value={draft ?? show(value)}
+        value={shown}
         onFocus={(event) => event.currentTarget.select()}
         onChange={(event) => {
           const next = event.currentTarget.value;

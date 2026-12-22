@@ -48,6 +48,8 @@ const shadowSize = 1024;
 /** The softness of shadows on the box itself, as a part of the shadow map. */
 const boardBlur = 0.0024;
 
+const cannot = "This browser cannot draw the folded box.";
+
 export class Stage {
   readonly canvas: HTMLCanvasElement;
   private gl: WebGL2RenderingContext;
@@ -76,7 +78,7 @@ export class Stage {
   /** Throws when the browser has no WebGL 2. The caller then shows a drawing instead. */
   constructor(canvas: HTMLCanvasElement, { keep = false } = {}) {
     const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: keep });
-    if (!gl) throw new Error("WebGL 2 is not available.");
+    if (!gl) throw new Error(cannot);
     this.canvas = canvas;
     this.gl = gl;
     this.programs = {
@@ -387,14 +389,14 @@ function program(gl: WebGL2RenderingContext, vertex: string, fragment: string): 
   const id = gl.createProgram();
   for (const [kind, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
     const shader = gl.createShader(kind);
-    if (!shader) throw new Error("The graphics card gave no shader.");
+    if (!shader) throw new Error(cannot);
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
     gl.attachShader(id, shader);
     gl.deleteShader(shader);
   }
   gl.linkProgram(id);
-  if (!gl.getProgramParameter(id, gl.LINK_STATUS)) throw new Error(`The box cannot be drawn: ${gl.getProgramInfoLog(id) ?? "unknown shader error"}`);
+  if (!gl.getProgramParameter(id, gl.LINK_STATUS)) throw new Error(cannot, { cause: gl.getProgramInfoLog(id) });
   const known = new Map<string, WebGLUniformLocation | null>();
   return {
     id,

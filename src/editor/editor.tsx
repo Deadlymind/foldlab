@@ -14,6 +14,7 @@ import { measureNames } from "@/draw/rulers";
 import { usePrint } from "@/draw/use-type";
 import { t } from "@/i18n";
 import { copy, toast, useIntake } from "@/kit";
+import { reasonOf } from "@/output/reason";
 import { front } from "@/stage/camera";
 import { useLocale } from "@/use-locale";
 import { add, areaOf, itemOf, mainSurface, measured } from "./changes";
@@ -172,7 +173,7 @@ export function Editor() {
         change((before) => add(before, where.id, next));
         select({ area: where.id, item: next.id });
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : t("This file could not be opened."));
+        toast.error(reasonOf(error) ?? t("This file could not be opened."));
       }
     }
   };
