@@ -117,7 +117,7 @@ export default function FoldLab() {
       patch({ logo: canvas.toDataURL() });
     } catch {
       if (job === request.current)
-        setError("Use a PNG, JPG or WebP smaller than 12 MB.");
+        setError("Choose a PNG, JPG or WebP file up to 12 MB.");
     } finally {
       bmp?.close();
       if (job === request.current) setLoading(false);
@@ -135,10 +135,10 @@ export default function FoldLab() {
       model={previewFaces(p, amount)}
       note={
         p.shape === "carton"
-          ? "Glue the narrow seam inside the back. Fold the small side flaps inward first, then tuck the lid tabs behind the back. For paper mockups, allow extra space for thick stock."
+          ? "Glue the narrow tab to the inside of the back panel. Fold the small side flaps in, then tuck the lid and base tabs between the flaps and the back panel. Allow extra room for thick paper."
           : p.shape === "open"
-            ? "Glue the narrow seam inside the back. Fold the side flaps inward and tuck the base tab inside the back."
-            : "Glue the narrow seam inside the back. Leave both ends open."
+            ? "Glue the narrow tab to the inside of the back panel. Fold the side flaps in, then tuck the base tab between the flaps and the back panel."
+            : "Glue the narrow tab to the inside of the back panel. Leave both ends open."
       }
       stageControls={
         <div className="bar">
@@ -244,7 +244,7 @@ export default function FoldLab() {
         </p>
       </div>
       <div className="part">
-        <h2>Colour story</h2>
+        <h2>Colour palette</h2>
         <div className="swatches">
           {palettes.map(([name, stock, ink, accent]) => (
             <button

@@ -9,5 +9,5 @@ export const guide = {
   ],
   question: "Can I print large boxes?",
   answer:
-    "Yes. Print a tiled PDF, join the sheets along the guides and test a paper prototype first.",
+    "Yes. Print the PDF across several sheets and join them along the guides. Try it with a paper model first.",
 } as const;

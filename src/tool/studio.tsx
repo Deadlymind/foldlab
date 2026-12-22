@@ -322,11 +322,11 @@ export function Studio({
             </div>
             {flat ? (
               <div className={"bar legend" + (marks ? "" : " fold-hidden")}>
-                <b>Cut solid lines</b>
+                <b>Cut along the solid lines</b>
                 <span className="hint" translate="no">
                   {t(
                     marks
-                      ? "Score dashed lines before folding"
+                      ? "Score along the dashed lines before folding"
                       : "Fold lines hidden",
                   )}
                 </span>
@@ -385,10 +385,10 @@ export function Studio({
               </div>
             </div>
             <p className="hint" translate="no">
-              {t("Print at 100% scale. Check the 20 mm mark.")}{" "}
+              {t("Print at 100% scale. Check that the reference line measures 20 mm.")}{" "}
               {sheetCount > 1 &&
                 t(
-                  "Trim to the grey borders, align by column and row, then tape together.",
+                  "Trim each sheet along the grey border. Match the column and row numbers, then tape the sheets together.",
                 ) + " "}
               {note && t(note)}
             </p>
