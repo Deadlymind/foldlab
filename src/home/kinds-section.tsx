@@ -1,0 +1,75 @@
+"use client";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { during } from "@/box/blank";
+import { solid } from "@/box/solid";
+import { type Structure, structures } from "@/box/structures";
+import { solidShapes } from "@/draw/solid-picture";
+
+const board = 0.5;
+/** How far each one folds while it is looked at: far enough to see how it will close, not so far that it hides it. */
+const rise: Record<Structure["id"], number> = { carton: 0.36, mailer: 0.34, tray: 0.3, pillow: 0.5, gable: 0.42, open: 0.5, sleeve: 0.55 };
+const colours = { stock: "#cfa173", inside: "#b98a5c" };
+
+function Kind({ structure }: { structure: Structure }) {
+  const blank = useMemo(() => structure.build({ ...structure.sample, board }), [structure]);
+  const [lift, setLift] = useState(0);
+  const motion = useRef({ now: 0, goal: 0, frame: 0 });
+  const go = (goal: number) => {
+    const state = motion.current;
+    state.goal = goal;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      state.now = goal;
+      setLift(goal);
+      return;
+    }
+    if (state.frame) return;
+    let before = performance.now();
+    const step = (time: number) => {
+      const passed = Math.min(0.05, (time - before) / 1000);
+      before = time;
+      state.now += (state.goal - state.now) * (1 - Math.exp(-passed * 9));
+      if (Math.abs(state.goal - state.now) < 0.002) state.now = state.goal;
+      setLift(state.now);
+      state.frame = state.now === state.goal ? 0 : requestAnimationFrame(step);
+    };
+    state.frame = requestAnimationFrame(step);
+  };
+  useEffect(() => () => cancelAnimationFrame(motion.current.frame), []);
+
+  const { w, h } = blank.bounds;
+  const t = lift * rise[structure.id];
+  const share = during(lift, 0, 1);
+  const drawing = solid(blank, blank.pose(t), { yaw: blank.view.yaw * share, pitch: blank.view.pitch * share * 1.2 });
+  return (
+    <li style={{ "--w": w, "--h": h } as CSSProperties}>
+      <a href={`/editor/?box=${structure.id}`} onPointerEnter={() => go(1)} onPointerLeave={() => go(0)} onFocus={() => go(1)} onBlur={() => go(0)}>
+        <svg className="kind-picture" viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} aria-hidden="true">
+          {solidShapes(drawing, colours, { x: 0, y: 0 }, 1).map(({ d, colour, cuts, creases }, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: the pieces are in drawing order and have no other name
+            <g key={index}>
+              <path d={d} fill={colour} stroke={colour} strokeWidth=".3" fillRule="evenodd" />
+              <path d={creases} className="solid-crease" />
+              <path d={cuts} className="solid-cut" />
+            </g>
+          ))}
+        </svg>
+        <strong>{structure.name}</strong>
+        <span>{structure.does}</span>
+      </a>
+    </li>
+  );
+}
+
+export function KindsSection() {
+  return (
+    <section className="kinds on-ink turns" aria-labelledby="kinds-title">
+      <h2 id="kinds-title">Choose how it closes</h2>
+      <p>Seven patterns at one scale. Point at one and it starts to fold.</p>
+      <ul>
+        {structures.map((structure) => (
+          <Kind key={structure.id} structure={structure} />
+        ))}
+      </ul>
+    </section>
+  );
+}

@@ -1,27 +1,34 @@
+import type { Metadata, Viewport } from "next";
+import { Archivo } from "next/font/google";
+import type { ReactNode } from "react";
+import { Arrive } from "@/kit/Arrive";
 import { LanguageRuntime } from "./language";
-import type { Metadata } from "next";
-import "@fontsource-variable/dm-sans/index.css";
-import "@fontsource-variable/space-grotesk/index.css";
+import { metaOf, site } from "./meta";
+import { Shell } from "./shell";
 import "./globals.css";
-import { product as p } from "./product";
-import { Shell } from "./chrome";
+
+// One family for everything. Its width axis goes from 62 to 125: narrow and
+// heavy for what is printed on board, normal for what is read.
+const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], display: "swap", variable: "--font-archivo" });
+
 export const metadata: Metadata = {
-  metadataBase: new URL(p.url),
-  title: p.name + " — " + p.headline.replace(/\.$/, ""),
-  description: p.guide,
-  alternates: { canonical: "/" },
-  openGraph: {
-    title: p.name,
-    description: p.headline,
-    url: p.url,
-    type: "website",
-  },
-  twitter: { card: "summary_large_image" },
+  metadataBase: new URL(site.url),
+  ...metaOf("/"),
+  applicationName: site.name,
+  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml", sizes: "any" }], apple: "/icons/apple.png" },
 };
-export default function Layout({ children }: { children: React.ReactNode }) {
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#cfa173" },
+    { media: "(prefers-color-scheme: dark)", color: "#2b1a0f" },
+  ],
+};
+
+export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={archivo.variable} suppressHydrationWarning>
       <body>
+        <Arrive />
         <Shell>{children}</Shell>
         <LanguageRuntime />
       </body>
