@@ -2,11 +2,11 @@
 import { useEffect, useState } from "react";
 import { readDesign } from "@/box/design";
 import { titleOf } from "@/box/title";
+import { moment } from "@/draw/numbers";
 import { draftName, settingsName, shelfName } from "@/editor/draft-name";
 import { readShelf } from "@/editor/shelf";
 import { plural, t } from "@/i18n";
-import { readableSize, readKey, removeKey, toast } from "@/kit";
-import { asideOf } from "@/kit/keep";
+import { asideOf, readableSize, readKey, removeKey, toast } from "@/kit";
 import { useLocale } from "@/use-locale";
 
 type Stored = { name: string; bytes: number; at: number };
@@ -26,7 +26,7 @@ async function look(): Promise<Kept> {
 
 /** Shows what is stored on this device, and clears it. */
 export function KeptHere() {
-  const language = useLocale();
+  useLocale();
   const [kept, setKept] = useState<Kept>();
   const [refused, setRefused] = useState(false);
   useEffect(() => {
@@ -37,7 +37,7 @@ export function KeptHere() {
   const empty = kept !== undefined && !kept.last && !kept.other && !kept.earlier.count && !kept.habits;
   const named = ({ name, at }: Stored) => (
     <dd data-user-content>
-      {name}, {new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(at)}
+      {name}, {moment(at, { dateStyle: "medium", timeStyle: "short" })}
     </dd>
   );
   const clear = async () => {

@@ -10,6 +10,9 @@ export const count = (value: number, digits = 0): string => written(value, digit
 /** A length, which nobody writes with a separator in it: 1000 mm. */
 export const length = (value: number, digits = 1): string => written(value, digits, false);
 
+/** A day or a time of day, with the same figures as everything else. */
+export const moment = (at: number, options: Intl.DateTimeFormatOptions): string => new Intl.DateTimeFormat(locale(), { ...options, numberingSystem: "latn" }).format(at);
+
 export type Unit = "mm" | "in";
 export const perUnit = { mm: 1, in: 25.4 } as const;
 /** A length in the unit that people chose, without the name of the unit. */

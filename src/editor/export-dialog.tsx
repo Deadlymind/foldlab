@@ -39,6 +39,7 @@ function BoxPicture({ exporter, white, print }: { exporter: Exporter; white: boo
   useEffect(() => {
     let made: string | undefined;
     let active = true;
+    setFailed(false);
     look()
       .then((blob) => {
         if (!active) return;

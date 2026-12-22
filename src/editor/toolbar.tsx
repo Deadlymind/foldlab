@@ -1,7 +1,7 @@
 "use client";
 import { ChevronDown, Download, FileDown, FilePlus2, FileUp, FolderOpen, Link, Redo2, Undo2 } from "lucide-react";
 import { titleOf } from "@/box/title";
-import { sizeText } from "@/draw/numbers";
+import { moment, sizeText } from "@/draw/numbers";
 import { t } from "@/i18n";
 import { SendMenu } from "@/kit";
 import { useLocale } from "@/use-locale";
@@ -15,9 +15,8 @@ import type { Exporter } from "./use-export";
 export type FileActions = { fresh: () => void; open: () => void; keep: () => void; link: () => void; earlier: (index: number) => void };
 
 function FileFlap({ box, actions }: { box: Box; actions: FileActions }) {
-  const language = useLocale();
+  useLocale();
   const { unit } = useBench();
-  const time = (at: number, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(language, options).format(at);
   return (
     <Flap
       label={t("File")}
@@ -59,7 +58,7 @@ function FileFlap({ box, actions }: { box: Box; actions: FileActions }) {
               ))}
             </ul>
             <p className="file-state" data-bad={box.refused || undefined}>
-              {box.refused ? t("This browser does not store your work. Save a FoldLab file to keep it.") : box.pending ? t("Saving in this browser") : box.savedAt ? t("Saved in this browser at {time}", { time: time(box.savedAt, { timeStyle: "short" }) }) : t("Whatever you change is saved in this browser.")}
+              {box.refused ? t("This browser does not store your work. Save a FoldLab file to keep it.") : box.pending ? t("Saving in this browser") : box.savedAt ? t("Saved in this browser at {time}", { time: moment(box.savedAt, { timeStyle: "short" }) }) : t("Whatever you change is saved in this browser.")}
             </p>
             {box.earlier.length > 0 && (
               <>
@@ -79,7 +78,7 @@ function FileFlap({ box, actions }: { box: Box; actions: FileActions }) {
                         <span>
                           <strong>{titleOf(design)}</strong>
                           <small>
-                            {sizeText([design.w, design.d, design.h], unit)}, {time(at, { dateStyle: "medium" })}
+                            {sizeText([design.w, design.d, design.h], unit)}, {moment(at, { dateStyle: "medium" })}
                           </small>
                         </span>
                       </button>
