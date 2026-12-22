@@ -340,6 +340,10 @@ main:focus-visible {
 .frame:not([data-place="home"]) .top {
   border-bottom: 1px solid var(--line);
 }
+/* The workspace uses the whole width, and the header above it stands in line with it. */
+.frame[data-place="editor"] .top {
+  padding-inline: 22px 12px;
+}
 .brand {
   display: inline-flex;
   align-items: center;
@@ -468,7 +472,8 @@ html:not(.dark) .only-dark,
   }
 }
 @media (max-width: 420px) {
-  .top {
+  .top,
+  .frame[data-place="editor"] .top {
     padding-inline: 12px 6px;
   }
 }

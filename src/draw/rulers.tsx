@@ -5,7 +5,7 @@ import { clamp } from "@/box/shapes";
 import type { Structure } from "@/box/structures";
 import { t } from "@/i18n";
 import { useLocale } from "@/use-locale";
-import { MeasureField, type Unit } from "./measure-field";
+import { inUnit, MeasureField, type Unit } from "./measure-field";
 
 export const measureNames: Record<Measure, string> = { w: "Width", d: "Depth", h: "Height" };
 const millimetreNames: Record<Measure, string> = { w: "Width in millimetres", d: "Depth in millimetres", h: "Height in millimetres" };
@@ -80,6 +80,10 @@ export function Rulers({ blank, structure, measures, unit = "mm", onChange, onHo
     return (
       <div key={measure} className="ruler" data-side={side} style={placeOf(ruler, blank.bounds)}>
         <MeasureField label={unit === "in" ? t(inchNames[measure]) : t(millimetreNames[measure])} value={measures[measure]} range={range} unit={unit} suffix="" onChange={(value) => onChange(measure, value)} />
+        {/* Where the fields stand below the drawing, it still says how long each line is. */}
+        <span className="ruler-number" aria-hidden="true" translate="no">
+          {inUnit(measures[measure], unit)}
+        </span>
         <span className="ruler-grip" title={t("Drag to change")} aria-hidden="true" onPointerDown={press} onPointerMove={pull} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release} />
       </div>
     );

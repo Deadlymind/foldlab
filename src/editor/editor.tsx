@@ -215,7 +215,7 @@ export function Editor() {
       <div className="bench" data-side={side} data-open={open || undefined} data-sheet={showsSheet || undefined} style={{ "--share": `${share}%` } as CSSProperties}>
         <h1 className="unseen">Box editor</h1>
         <Toolbar box={box} actions={actions} exporter={exporter} onExport={() => setExporting(true)} />
-        <div className="sides" role="group" aria-label={t("View")}>
+        <fieldset className="sides" aria-label={t("View")}>
           <button type="button" aria-pressed={side === "pattern"} onClick={() => setSide("pattern")}>
             <PencilRuler size={18} aria-hidden="true" />
             {showsSheet ? t("Sheet") : t("Pattern")}
@@ -224,7 +224,7 @@ export function Editor() {
             <BoxIcon size={18} aria-hidden="true" />
             {t("Box")}
           </button>
-        </div>
+        </fieldset>
         <div className="panes">
           <section className="flat-half" aria-label={showsSheet ? t("Sheet of board") : t("Pattern")} onDragOver={showsSheet ? undefined : dragOver}>
             {showsSheet ? (

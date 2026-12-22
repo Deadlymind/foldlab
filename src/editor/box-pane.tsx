@@ -14,6 +14,7 @@ import { useFolding } from "@/draw/use-folding";
 import { t } from "@/i18n";
 import { useCommands } from "@/kit";
 import { angleAt, cameraFor, farAway, frameAt, front, lowest, type Orbit } from "@/stage/camera";
+import { Sharpness } from "@/stage/sharpness";
 import { usePrintOn } from "@/stage/use-print-on";
 import { useStage } from "@/stage/use-stage";
 import { useLocale } from "@/use-locale";
@@ -54,6 +55,7 @@ export function BoxPane({ stand }: { stand: RefObject<Stand> }) {
   const [live, setLive] = useState(false);
   const [, redraw] = useState(0);
   const sharp = useRef(4);
+  const sharpness = useRef<Sharpness>(undefined);
   const glow = useRef({ panel: -1, since: Number.NEGATIVE_INFINITY });
 
   const draw = () => {
@@ -63,12 +65,13 @@ export function BoxPane({ stand }: { stand: RefObject<Stand> }) {
       return;
     }
     if (!element?.clientWidth) return;
+    sharpness.current?.frame();
     const ratio = element.width / element.clientWidth;
     const now = folding.now.current;
     const pose = blank.pose(now);
     const { x, y } = orbit.current;
     const camera = cameraFor(blank, now, pose, { ...orbit.current, x: x * ratio, y: y * ratio }, element.width, element.height);
-    sharp.current = camera.scale;
+    sharp.current = (camera.scale / ratio) * (sharpness.current?.finest ?? ratio);
     const over = pointedNow();
     stage.draw({
       pose,
@@ -108,19 +111,19 @@ export function BoxPane({ stand }: { stand: RefObject<Stand> }) {
   paint.current = draw;
   stand.current = () => ({ fold: folding.now.current, orbit: { ...orbit.current } });
 
+  /** Prints the box once more, finer, when somebody has come closer. */
+  const refine = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    if (!canvas.current) return;
+    const own = new Sharpness(canvas.current, show, () => refine.current());
+    sharpness.current = own;
+    return () => own.stop();
+  }, [show]);
   useEffect(() => {
     const element = canvas.current;
     if (!stage || !element) return;
     const measure = () => {
-      // Finer than the screen, which smooths the edges of the letters.
-      const ratio = Math.min(2, Math.max(1.5, window.devicePixelRatio || 1));
-      const [width, height] = [Math.round(element.clientWidth * ratio), Math.round(element.clientHeight * ratio)];
-      if (!width || !height) return;
-      if (element.width !== width || element.height !== height) {
-        element.width = width;
-        element.height = height;
-      }
-      show();
+      if (sharpness.current?.fit()) show();
     };
     const watch = new ResizeObserver(measure);
     watch.observe(element);
@@ -135,12 +138,13 @@ export function BoxPane({ stand }: { stand: RefObject<Stand> }) {
     show();
   }, [stage, blank, stock, inside, board, show]);
   const bare = useMemo(() => (shown.print ? print : { ...print, layers: [], grounds: [] }), [print, shown.print]);
-  usePrintOn(
+  refine.current = usePrintOn(
     stage,
     blank,
     bare,
     sharp,
     () => {
+      if (stage) sharpness.current?.trial(stage);
       setLive(true);
       show();
     },
@@ -216,7 +220,9 @@ export function BoxPane({ stand }: { stand: RefObject<Stand> }) {
         onPointerLeave={() => pointAt(undefined)}
       >
         {!(live && stage) && <StillBox blank={blank} design={design} fold={folding.fold} orbit={orbit.current} />}
-        <canvas ref={canvas} aria-hidden="true" />
+        <div className="box-canvas" aria-hidden="true">
+          <canvas ref={canvas} />
+        </div>
       </div>
       <div className="pane-tools">
         <button type="button" className="icon-button" aria-label={t("Zoom in")} title={t("Zoom in")} onClick={() => zoomBy(1.3)}>

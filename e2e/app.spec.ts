@@ -17,13 +17,21 @@ function carton(size: { w: number; d: number; h: number }, quantity: number) {
   return { blank, found: nest(blank, linesOf(blank), { width: 1000, height: 700, margin: 10, gap: 5, quantity }, 350) };
 }
 
+/** On arrival the page folds itself into a box once, and lies down again. */
+async function afterOpening(page: Page, name?: string): Promise<void> {
+  const fold = page.getByRole("slider", { name: "Fold" });
+  await expect.poll(async () => Number(await fold.inputValue()), { timeout: 20_000, intervals: [150] }).toBeGreaterThan(50);
+  if (name) await shoot(page, name);
+  await expect(fold).toHaveValue("0", { timeout: 20_000 });
+}
+
 test.describe("the page that folds", () => {
   test("folds with the arrow keys from flat to closed", async ({ page }) => {
+    await page.setViewportSize(sizes.desktop);
     const problems = watch(page);
     await page.goto("/");
-    await settle(page, 3800);
+    await afterOpening(page, "app-home-opening");
     const fold = page.getByRole("slider", { name: "Fold" });
-    await expect(fold).toHaveValue("0");
     for (const [presses, name] of [[3, "app-home-1"], [4, "app-home-2"], [4, "app-home-3"], [9, "app-home-4"]] as const) {
       for (let index = 0; index < presses; index += 1) await page.keyboard.press("ArrowRight");
       await page.waitForTimeout(900);
@@ -40,7 +48,7 @@ test.describe("the page that folds", () => {
     const context = await browser.newContext({ viewport: sizes.phone, hasTouch: true, isMobile: true });
     const page = await context.newPage();
     await page.goto("/");
-    await settle(page, 3800);
+    await afterOpening(page);
     for (const [index, y] of [180, 380, 640].entries()) {
       await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
       await page.waitForTimeout(900);
@@ -122,7 +130,10 @@ test.describe("the workspace", () => {
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x - 20, y - 6, { steps: 4 });
-    await page.mouse.move(side.x + side.width / 2 + 2, y - 30, { steps: 8 });
+    await page.mouse.move(side.x + side.width / 2 + 20, y - 30, { steps: 4 });
+    // The hand may rest on the way: it is still one drag.
+    await page.waitForTimeout(1200);
+    await page.mouse.move(side.x + side.width / 2 + 2, y - 30, { steps: 4 });
     await page.waitForTimeout(200);
     await shoot(page, "app-editor-carry");
     await page.mouse.up();
@@ -174,7 +185,7 @@ test.describe("the workspace", () => {
     await page.mouse.move(grip.x + 7, grip.y + 67, { steps: 6 });
     await page.mouse.up();
     expect(Number(await page.getByRole("textbox", { name: "Height in millimetres" }).inputValue())).toBeGreaterThan(95);
-    await page.getByText("in", { exact: true }).click();
+    await page.getByRole("radio", { name: "in", exact: true }).check();
     await expect(page.getByRole("textbox", { name: "Width in inches" })).toBeVisible();
   });
 
@@ -229,7 +240,7 @@ test.describe("the workspace", () => {
     await page.waitForTimeout(900);
     await shoot(page, "app-editor-colour");
     expect(await flaws(page, ".inspector")).toEqual([]);
-    const board = page.getByRole("textbox", { name: "Board as a number, such as #cfa173" });
+    const board = page.getByRole("textbox", { name: "Board as a number, such as #cfa173", exact: true });
     await board.fill("ff");
     await expect(board).toHaveAttribute("aria-invalid", "true");
     await board.fill("#ffcc00");
@@ -421,11 +432,11 @@ test.describe("what stays", () => {
     await page.getByRole("textbox", { name: "Depth in millimetres" }).fill("51");
     await panel(page, "Front").click();
     await itemRow(page, "Spare time").click();
-    await page.getByLabel("Words").fill("Later");
+    await page.getByLabel("Words").fill("Low tide");
     await page.waitForTimeout(1300);
     await page.reload();
     await openEditor(page);
-    await expect(printed(page, "Later")).toHaveCount(1);
+    await expect(printed(page, "Low tide")).toHaveCount(1);
     await expect(page.getByRole("textbox", { name: "Depth in millimetres" })).toHaveValue("51");
 
     // A link to another box opens that one and leaves the stored one alone.
@@ -434,20 +445,20 @@ test.describe("what stays", () => {
     await expect(page.getByRole("textbox", { name: "Width in millimetres" })).toHaveValue("210");
     expect(new URL(page.url()).search).toBe("");
     await page.getByRole("button", { name: "Go back to it" }).click();
-    await expect(printed(page, "Later")).toHaveCount(1);
+    await expect(printed(page, "Low tide")).toHaveCount(1);
 
     await page.goto("/privacy/");
-    await expect(page.getByText(/^Later, /)).toBeVisible();
+    await expect(page.getByText(/^Low tide, /)).toBeVisible();
     await page.getByRole("button", { name: "Clear saved work" }).click();
     await expect(page.getByText("Nothing is saved, so there is nothing to clear.")).toBeVisible();
     await openEditor(page);
-    await expect(printed(page, "Later")).toHaveCount(0);
+    await expect(printed(page, "Low tide")).toHaveCount(0);
   });
 
   test("the page that folds opens as a box in the editor", async ({ page }) => {
     await page.setViewportSize(sizes.desktop);
     await page.goto("/");
-    await settle(page, 3800);
+    await afterOpening(page);
     await page.getByRole("slider", { name: "Fold" }).focus();
     await page.keyboard.press("End");
     await page.getByRole("link", { name: "Open this box in the editor" }).first().click();

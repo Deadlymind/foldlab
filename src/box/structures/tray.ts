@@ -51,10 +51,10 @@ function piece(prefix: "" | "lid-", names: readonly [floor: string, front: strin
 
 export function tray(measures: Measures): Blank {
   const { w, d, h, board } = measures;
-  // The lid goes over the tray with a little air around it.
+  // The lid goes over the tray with a little air around it. Its corner tabs are glued behind its front and back, and need room there.
   const more = 2 * (board + 0.4 + board * 0.15);
   const lidW = w + more;
-  const lidD = d + more;
+  const lidD = d + more + 2 * board;
   const lidH = clamp(h * 0.42, Math.min(12, h), Math.min(60, h));
   const gap = 8;
   // Two pieces side by side or one above the other, whichever is closer to a square.

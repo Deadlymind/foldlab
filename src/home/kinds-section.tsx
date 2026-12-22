@@ -48,7 +48,7 @@ function Kind({ structure }: { structure: Structure }) {
           {solidShapes(drawing, plain, { x: 0, y: 0 }, 1).map(({ d, print, light, cuts, creases }, index) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: the pieces are in drawing order and have no other name
             <g key={index}>
-              <path d={d} className={print ? "kind-print" : "kind-inside"} style={{ "--light": `${(light * 100).toFixed(1)}%` } as CSSProperties} fillRule="evenodd" />
+              <path d={d} className={print ? "kind-print" : "kind-inside"} style={{ "--light": `${Math.min(100, light * 100).toFixed(1)}%`, "--bright": `${Math.max(0, light * 100 - 100).toFixed(1)}%` } as CSSProperties} fillRule="evenodd" />
               <path d={creases} className="solid-crease" />
               <path d={cuts} className="solid-cut" />
             </g>

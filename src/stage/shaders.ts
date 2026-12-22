@@ -31,13 +31,15 @@ void main() {
 const softShadow = `
 uniform sampler2DShadow shade;
 uniform float soft;
-// Twelve samples on a spiral, turned a little for every pixel.
+// Twelve samples on a spiral, turned a little for every pixel. It runs from the
+// rim inwards: where the first four agree, the others would say the same.
 float open(vec3 where, float width, float bias) {
   if (where.z > 1.0 || any(lessThan(where.xy, vec2(0.0))) || any(greaterThan(where.xy, vec2(1.0)))) return 1.0;
   float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
   float sum = 0.0;
   for (int i = 0; i < 12; i++) {
-    float r = sqrt((float(i) + 0.5) / 12.0) * width;
+    if (i == 4 && (sum < 0.001 || sum > 3.999)) return sum * 0.25;
+    float r = sqrt((11.5 - float(i)) / 12.0) * width;
     float a = float(i) * 2.3999632 + turn;
     sum += texture(shade, vec3(where.xy + r * vec2(cos(a), sin(a)), where.z - bias));
   }

@@ -16,13 +16,12 @@ const sampleOf = (id: StructureId): Blank => {
   return blank;
 };
 
-/** The outline of a structure, small. `scale` in pixels for one millimetre keeps several of them comparable. */
-export function KindMark({ id, scale }: { id: StructureId; scale?: number }) {
+/** The outline of a structure, as large as its place allows. */
+export function KindMark({ id, start = false }: { id: StructureId; /** Stands at the left of its place, in line with the words below, instead of in the middle. */ start?: boolean }) {
   const blank = sampleOf(id);
   const { board, crease, cut } = pathsOf(blank);
-  const { w, h } = blank.bounds;
   return (
-    <svg className="kind-mark" viewBox={viewBoxOf(blank)} style={scale ? { width: w * scale, height: h * scale } : undefined} aria-hidden="true">
+    <svg className="kind-mark" viewBox={viewBoxOf(blank)} preserveAspectRatio={start ? "xMinYMax meet" : undefined} aria-hidden="true">
       <path className="kind-board" d={board} fillRule="evenodd" />
       <path className="kind-crease" d={crease} />
       <path className="kind-cut" d={cut} />
@@ -30,7 +29,7 @@ export function KindMark({ id, scale }: { id: StructureId; scale?: number }) {
   );
 }
 
-/** All structures at one scale, to choose from. */
+/** All structures, to choose from. */
 export function KindChoice({ now, onChoose }: { now: StructureId; onChoose: (id: StructureId) => void }) {
   useLocale();
   return (
@@ -38,9 +37,7 @@ export function KindChoice({ now, onChoose }: { now: StructureId; onChoose: (id:
       {structures.map(({ id, name, does }) => (
         <li key={id}>
           <button type="button" aria-pressed={id === now} onClick={() => onChoose(id)}>
-            <span className="kind-box">
-              <KindMark id={id} scale={0.235} />
-            </span>
+            <KindMark id={id} start />
             <strong>{t(name)}</strong>
             <span>{t(does)}</span>
           </button>

@@ -34,7 +34,10 @@ const same = (a: Design, b: Design): boolean => JSON.stringify(a) === JSON.strin
 export function useBox(): Box {
   const language = useLocale();
   const history = useHistory<Design>(() => starter());
-  const { value: design, set, reset } = history;
+  const { set, reset } = history;
+  /** What a hand is changing right now. It becomes a step in the history when the hand lets go. */
+  const [live, setLive] = useState<Design>();
+  const design = live ?? history.value;
   /** Until something is changed, the box is only a sample. It is made again when the language changes, and not stored. */
   const [own, setOwn] = useState(false);
   const isOwn = useRef(false);
@@ -73,6 +76,40 @@ export function useBox(): Box {
       .catch(() => undefined);
   }, []);
 
+  // While a button or a finger is down, everything that changes is one step,
+  // however long the hand takes and however often it rests on the way.
+  const pressed = useRef(false);
+  const held = useRef<Design>(undefined);
+  const letGo = useCallback(() => {
+    pressed.current = false;
+    if (!held.current) return;
+    set(held.current);
+    held.current = undefined;
+    setLive(undefined);
+  }, [set]);
+  useEffect(() => {
+    const press = () => {
+      letGo();
+      pressed.current = true;
+    };
+    // The button may have been let go outside of the window.
+    const move = (event: PointerEvent) => {
+      if (pressed.current && event.pointerType === "mouse" && !event.buttons) letGo();
+    };
+    window.addEventListener("pointerdown", press, true);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", letGo);
+    window.addEventListener("pointercancel", letGo);
+    window.addEventListener("blur", letGo);
+    return () => {
+      window.removeEventListener("pointerdown", press, true);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", letGo);
+      window.removeEventListener("pointercancel", letGo);
+      window.removeEventListener("blur", letGo);
+    };
+  }, [letGo]);
+
   const change = useCallback<Change>(
     (next, label) => {
       const after = typeof next === "function" ? next(latest.current) : next;
@@ -80,7 +117,10 @@ export function useBox(): Box {
       claim();
       // Two changes in one go build on each other, not on what was drawn last.
       latest.current = after;
-      set(after, label);
+      if (pressed.current) {
+        held.current = after;
+        setLive(after);
+      } else set(after, label);
     },
     [claim, set],
   );
@@ -118,6 +158,12 @@ export function useBox(): Box {
     for (const run of waiting.current.splice(0)) run();
   }, [ready]);
 
-  const { undo, redo, canUndo, canRedo } = history;
-  return { design, change, undo, redo, canUndo, canRedo, exchange, whenReady, savedAt: draft.savedAt, refused: draft.refused, earlier };
+  const { redo, canUndo, canRedo } = history;
+  /** In the middle of a pull, undo takes back the pull. */
+  const undo = () => {
+    if (!held.current) history.undo();
+    held.current = undefined;
+    setLive(undefined);
+  };
+  return { design, change, undo, redo, canUndo: canUndo || live !== undefined, canRedo: canRedo && live === undefined, exchange, whenReady, savedAt: draft.savedAt, refused: draft.refused, earlier };
 }

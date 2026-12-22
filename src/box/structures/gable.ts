@@ -8,10 +8,13 @@ import { box, end, flapOf, lapOf, places, tube } from "./walls";
 /** How far the roof leans in when it is closed. */
 const lean = radians(48);
 const walls = 0.36;
+/** What the handles keep between them, in millimetres. */
+const play = 0.1;
 
 export function gable(measures: Measures): Blank {
   const { w, d, h, board } = measures;
-  const roof = (d - board) / 2 / Math.sin(lean);
+  // The two handles stand back to back, so each half of the roof ends one thickness before the middle.
+  const roof = (d - 2 * board - play) / 2 / Math.sin(lean);
   const lap = lapOf(measures);
   const high = clamp(w * 0.3, 14, 46);
   const inset = w * 0.13;
@@ -41,11 +44,11 @@ export function gable(measures: Measures): Blank {
   };
 
   /** One slanted piece: it always spans a corner of the walls, the tip of the pushed triangle and an end of the ridge. */
-  const slant = (corner: Point, tip: Point, ridge: Point, middle: string, wall: string, cover: string, ridgeOnCover: Point = ridge) => (t: number, placed: (id: string) => Mat): Mat => {
+  const slant = (corner: Point, tip: Point, ridge: Point, middle: string, wall: string, cover: string, glued?: { ridge: Point }) => (t: number, placed: (id: string) => Mat): Mat => {
     if (t < walls) return placed(wall);
-    const at = carry([flat(corner), flat(tip), flat(ridge)], [apply(placed(wall), flat(corner)), apply(placed(middle), flat(tip)), apply(placed(cover), flat(ridgeOnCover))]);
-    // It ends up flat against the underside of the roof, one thickness below it.
-    return join(at, move(0, 0, board * closed(t)));
+    const at = carry([flat(corner), flat(tip), flat(ridge)], [apply(placed(wall), flat(corner)), apply(placed(middle), flat(tip)), apply(placed(cover), flat(glued?.ridge ?? ridge))]);
+    // It ends up flat against the underside of the roof, unprinted side to unprinted side. In one corner the glue flap lies between them.
+    return join(at, move(0, 0, (glued ? 3 : 2) * board * closed(t)));
   };
 
   const parts: Part[] = [
@@ -60,7 +63,7 @@ export function gable(measures: Measures): Blank {
     { id: "slant-left-back", name: "Side of the roof", kind: "flap", on: "gusset-left", outline: [[-d, 0], [-d, -roof], [-d / 2, -roof]], place: slant([-d, 0], [-d / 2, -roof], [-d, -roof], "gusset-left", "left", "roof-back") },
     { id: "gusset-right", name: "Side of the roof", kind: "flap", on: "right", hinge: [[r, 0], [b, 0]], outline: [[r, 0], [r + d / 2, -roof], [b, 0]], fold: (t) => degrees(push(t)) },
     { id: "slant-right-back", name: "Side of the roof", kind: "flap", on: "gusset-right", outline: [[b, 0], [r + d / 2, -roof], [b, -roof]], place: slant([b, 0], [r + d / 2, -roof], [b, -roof], "gusset-right", "right", "roof-back") },
-    { id: "slant-right-front", name: "Side of the roof", kind: "flap", on: "gusset-right", outline: [[r, 0], [r, -roof], [r + d / 2, -roof]], place: slant([r, 0], [r + d / 2, -roof], [r, -roof], "gusset-right", "right", "roof-front", [w, -roof]) },
+    { id: "slant-right-front", name: "Side of the roof", kind: "flap", on: "gusset-right", outline: [[r, 0], [r, -roof], [r + d / 2, -roof]], place: slant([r, 0], [r + d / 2, -roof], [r, -roof], "gusset-right", "right", "roof-front", { ridge: [w, -roof] }) },
     {
       id: "glue-roof",
       name: "Glue flap",

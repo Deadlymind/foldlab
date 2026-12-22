@@ -32,8 +32,7 @@ export function PanelDrawing({ surface, stock, layers, grounds, name }: Drawn & 
 
 function Row({ surface, children }: { surface: Surface; children?: ReactNode }) {
   const { design, print, select, unit } = useBench();
-  const { items, fill } = areaOf(design, surface.id);
-  const says = items.length ? undefined : fill ? t("Only a colour") : t("Nothing printed");
+  const { fill } = areaOf(design, surface.id);
   return (
     <li>
       <button type="button" onClick={() => select({ area: surface.id })} onPointerEnter={() => pointAt(surface.id)} onPointerLeave={() => pointAt(undefined)} onFocus={() => pointAt(surface.id)} onBlur={() => pointAt(undefined)}>
@@ -43,7 +42,6 @@ function Row({ surface, children }: { surface: Surface; children?: ReactNode }) 
         <span>
           <strong>{t(surface.name)}</strong>
           <small>{sizeText([surface.w, surface.h], unit)}</small>
-          {says && <small>{says}</small>}
           {children}
         </span>
         {fill && <span className="panel-fill" style={{ background: colourOf(design, fill) }} />}

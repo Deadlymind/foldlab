@@ -126,6 +126,9 @@
   left: 21px;
   right: calc(-1 * var(--clear));
 }
+.ruler-number {
+  display: none;
+}
 .ruler-grip {
   position: absolute;
   z-index: 1;

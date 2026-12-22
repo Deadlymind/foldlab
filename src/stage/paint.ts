@@ -53,10 +53,11 @@ export function loadPicture(src: string): Promise<HTMLImageElement> {
   if (pictures.size > 40) pictures.delete(pictures.keys().next().value ?? "");
   return ready;
 }
+/** A picture that cannot be decoded is left out; everything else still prints. */
 export async function loadPictures(layers: readonly Layer[]): Promise<Pictures> {
   const wanted = new Set(layers.flatMap(({ placed }) => placed.flatMap(({ marks }) => marks.flatMap((mark) => (mark.kind === "picture" ? [mark.src] : [])))));
-  const list = await Promise.all([...wanted].map(async (src) => [src, await loadPicture(src)] as const));
-  return new Map(list);
+  const list = await Promise.all([...wanted].map(async (src) => [src, await loadPicture(src).catch(() => undefined)] as const));
+  return new Map(list.flatMap(([src, image]) => (image ? [[src, image] as const] : [])));
 }
 
 function drawMark(context: CanvasRenderingContext2D, mark: Mark, family: string, images: Pictures): void {

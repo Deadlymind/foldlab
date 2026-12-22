@@ -288,6 +288,20 @@ export class Stage {
     gl.bindVertexArray(null);
   }
 
+  /** Draws the last frame again and waits for it: how many milliseconds that takes on this machine. */
+  time(): number {
+    const { gl, last } = this;
+    if (!last || this.lost || gl.isContextLost()) return 0;
+    const pixel = new Uint8Array(4);
+    const finish = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    // What was asked for before has to be done first.
+    finish();
+    const before = performance.now();
+    this.draw(last);
+    finish();
+    return performance.now() - before;
+  }
+
   private groundCornersOf(ground: NonNullable<Ground>, camera: Camera, middle: Vec, reach: number): Vec[] {
     const far = reach * 6;
     if (ground.kind === "page") {

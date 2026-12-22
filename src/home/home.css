@@ -59,10 +59,12 @@
   position: absolute;
   z-index: 2;
   inset: calc(var(--header) * -1) 0 0;
-  width: 100%;
-  height: calc(100% + var(--header));
-  max-width: none;
   pointer-events: none;
+}
+.hero-canvas canvas {
+  width: 100%;
+  height: 100%;
+  max-width: none;
 }
 .hero:not([data-lifted]) .hero-canvas {
   visibility: hidden;
@@ -82,20 +84,19 @@
 .hero[data-held] .hero-grip {
   cursor: grabbing;
 }
-/* A closed box is turned where it stands. The hole beside it holds a link. */
+/* A closed box is turned where it stands: in the hole on a wide page, where its front was on a narrow one. A link stands on the other side. */
 .hero[data-closed] .hero-grip {
-  grid-column: 3 / 4;
-  margin-left: calc(var(--mm) * -26);
+  grid-column: 2 / 3;
 }
 .hero-inside {
   z-index: 4;
   pointer-events: none;
-  grid-area: 3 / 2 / 4 / 3;
+  grid-area: 3 / 3 / 4 / 4;
   align-self: center;
   display: grid;
-  gap: 24px;
+  gap: 18px;
   justify-items: start;
-  padding-inline: 8% 14%;
+  padding-inline: clamp(16px, 2.6cqw, 44px) 6%;
   color: #ffffff;
   --score: #94bdf8;
   opacity: 0;
@@ -106,11 +107,20 @@
   pointer-events: auto;
 }
 .hero-inside p {
-  font-size: clamp(1.6rem, 3.1cqw, 3.1rem);
+  font-size: clamp(1.8rem, 3.7cqw, 4rem);
   font-stretch: 62%;
   font-weight: 800;
-  line-height: 1;
+  line-height: 0.98;
   text-wrap: balance;
+}
+.hero-inside a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: clamp(1.0625rem, 0.8rem + 0.55cqw, 1.3rem);
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration-thickness: 2px;
 }
 .hero-fold,
 .hero-words {
@@ -130,18 +140,10 @@
   justify-items: start;
   padding-block: clamp(14px, 2.2svh, 26px) 20px;
 }
-.hero-words {
-  transition: opacity 0.2s;
-}
 .hero-words p {
   font-size: clamp(1.0625rem, 0.8rem + 0.55cqw, 1.3rem);
   line-height: 1.35;
   max-width: 32em;
-}
-@media (min-width: 1001px) {
-  .hero[data-open] .hero-words {
-    opacity: 0;
-  }
 }
 .hero-steps {
   position: absolute;
@@ -192,7 +194,6 @@ html[dir="rtl"] :is(.hero-fold, .hero-words, .hero-inside, .hero-steps) {
   }
   .hero-canvas {
     inset: 0;
-    height: 100%;
   }
   .dark .hero-board {
     background-image: none;
@@ -201,9 +202,6 @@ html[dir="rtl"] :is(.hero-fold, .hero-words, .hero-inside, .hero-steps) {
   .hero-grip {
     grid-area: 1 / 1 / 4 / 3;
   }
-  .hero[data-closed] .hero-grip {
-    grid-column: 2 / 3;
-  }
   .hero-inside {
     grid-area: 2 / 1 / 3 / 2;
     gap: 16px;
@@ -211,10 +209,6 @@ html[dir="rtl"] :is(.hero-fold, .hero-words, .hero-inside, .hero-steps) {
   }
   .hero-inside p {
     font-size: clamp(1.35rem, 5.4cqw, 3rem);
-  }
-  .hero-inside .button {
-    padding-inline: 1em;
-    font-size: 1rem;
   }
   .hero-fold,
   .hero-words,
@@ -364,8 +358,9 @@ html[dir="rtl"] :is(.hero-fold, .hero-words, .hero-inside, .hero-steps) {
 }
 .kind-print,
 .kind-inside {
-  fill: color-mix(in srgb, var(--side-colour) var(--light), #3d1f08);
-  stroke: color-mix(in srgb, var(--side-colour) var(--light), #3d1f08);
+  --lit: color-mix(in srgb, color-mix(in srgb, var(--side-colour) var(--light), #3d1f08), #ffffff var(--bright));
+  fill: var(--lit);
+  stroke: var(--lit);
   stroke-width: 0.3;
 }
 .kind-print {
