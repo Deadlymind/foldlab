@@ -19,7 +19,10 @@ export function PanelDrawing({ surface, stock, layers, grounds, name }: Drawn & 
   const all = id === "around";
   return (
     <svg className="panel-picture" viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} style={{ aspectRatio: `${w} / ${h}` }} aria-hidden="true" data-user-content>
-      <g transform={`rotate(${-turn}) translate(${-x} ${-y})`}>
+      <clipPath id={`${name}-edge`}>
+        <path d={clip} clipRule="evenodd" />
+      </clipPath>
+      <g transform={`rotate(${-turn}) translate(${-x} ${-y})`} clipPath={`url(#${name}-edge)`}>
         <path d={clip} fill={stock} fillRule="evenodd" />
         {grounds.map(({ panel, d, colour }) => (
           <path key={panel} d={d} fill={colour} fillRule="evenodd" />

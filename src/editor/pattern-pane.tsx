@@ -62,14 +62,20 @@ function Marks({ guides, options }: { guides: Guides; options: Options }) {
 const mm = (value: number): string => `calc(var(--mm) * ${value.toFixed(3)})`;
 
 /** Every piece of print as something that can be taken hold of. */
-function Holds({ take, dragged }: Pick<ReturnType<typeof useGrips>, "take" | "dragged">) {
+function Holds({ take, dragged, held }: Pick<ReturnType<typeof useGrips>, "take" | "dragged" | "held">) {
   useLocale();
   const { blank, print, selection, select, write, showSettings } = useBench();
-  const { x, y } = blank.bounds;
-  const all: { surface: Surface; item: Item; style: CSSProperties }[] = print.layers.flatMap(({ surface, placed }) =>
-    placed.map(({ item, at, w, h }) => ({ surface, item, style: { left: mm(at[4] - x), top: mm(at[5] - y), width: mm(w), height: mm(h), rotate: `${surface.turn + item.turn}deg` } })),
+  const { x, y, w: wide, h: high } = blank.bounds;
+  const all: { surface: Surface; item: Item; at: readonly number[]; style: CSSProperties }[] = print.layers.flatMap(({ surface, placed }) =>
+    placed.map(({ item, at, w, h }) => ({ surface, item, at, style: { left: mm(at[4] - x), top: mm(at[5] - y), width: mm(w), height: mm(h), rotate: `${surface.turn + item.turn}deg` } })),
   );
   const chosen = all.find(({ surface, item }) => surface.id === selection?.area && item.id === selection.item);
+  // The knob that turns stands on the side of the middle of the drawing, clear of the rulers. It does not change sides in the hand.
+  const below = useRef(false);
+  if (chosen && held !== "turn") {
+    const angle = ((chosen.surface.turn + chosen.item.turn) * Math.PI) / 180;
+    below.current = Math.sin(angle) * (x + wide / 2 - chosen.at[4]) - Math.cos(angle) * (y + high / 2 - chosen.at[5]) < -1;
+  }
   return (
     <>
       {all.map(({ surface, item, style }) => (
@@ -107,7 +113,7 @@ function Holds({ take, dragged }: Pick<ReturnType<typeof useGrips>, "take" | "dr
           {(["nw", "ne", "sw", "se"] as const).map((corner) => (
             <span key={corner} className="hold-size" data-corner={corner} onPointerDown={(event) => take(event, "size", chosen.surface, chosen.item)} />
           ))}
-          <span className="hold-turn" onPointerDown={(event) => take(event, "turn", chosen.surface, chosen.item)} />
+          <span className="hold-turn" data-below={below.current || undefined} onPointerDown={(event) => take(event, "turn", chosen.surface, chosen.item)} />
         </div>
       )}
     </>
@@ -186,14 +192,14 @@ export function PatternPane({ zoom, onZoom, options }: { zoom: number; onZoom: (
     element.scrollTop = from.top - (event.clientY - from.y);
   };
   const release = () => {
-    // The click that follows a push is not meant for the panel under it.
-    if (pan.current?.moved) window.setTimeout(() => (pan.current = null));
-    else pan.current = null;
+    pan.current = null;
   };
+  /** Where the last press began. A click that ends somewhere else was a pull at something, and chooses nothing. */
+  const began = useRef({ x: 0, y: 0 });
   const choose = useCallback(
     (event: MouseEvent, area: string | undefined) => {
       event.stopPropagation();
-      if (pan.current?.moved) return;
+      if (Math.hypot(event.clientX - began.current.x, event.clientY - began.current.y) > 4) return;
       select(area ? { area } : undefined);
       if (area) showSettings();
     },
@@ -204,7 +210,7 @@ export function PatternPane({ zoom, onZoom, options }: { zoom: number; onZoom: (
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the same can be done with the scroll bars and the list of panels
     // biome-ignore lint/a11y/useKeyWithClickEvents: Escape deselects from anywhere
-    <div className="pattern-pane" data-hide={hidden || undefined} data-gripped={gripped} onPointerDown={press} onPointerMove={pull} onPointerUp={release} onPointerCancel={release} onClick={(event) => !(event.target as Element).closest(".ruler, .hold, .hold-frame") && choose(event, undefined)}>
+    <div className="pattern-pane" data-hide={hidden || undefined} data-gripped={gripped} onPointerDownCapture={(event) => (began.current = { x: event.clientX, y: event.clientY })} onPointerDown={press} onPointerMove={pull} onPointerUp={release} onPointerCancel={release} onClick={(event) => !(event.target as Element).closest(".ruler, .hold, .hold-frame") && choose(event, undefined)}>
       <DrawingBoard blank={blank} held={held} zoom={zoom} board={board} sheet={sheet}>
         <Pattern blank={blank} stock={design.stock} print={print} name="bench" label={t("The flat pattern, {name}", { name: t(structure.name) })} />
         <svg className="panel-holds" viewBox={viewBoxOf(blank)} aria-hidden="true">
@@ -215,7 +221,7 @@ export function PatternPane({ zoom, onZoom, options }: { zoom: number; onZoom: (
           ))}
         </svg>
         <Marks guides={guides} options={options} />
-        <Holds take={take} dragged={dragged} />
+        <Holds take={take} dragged={dragged} held={gripped} />
         <Rulers blank={blank} structure={structure} measures={design} unit={unit} onChange={(measure, value) => change((now) => measured(now, measure, value), `measure-${measure}`)} onHold={setHeld} />
       </DrawingBoard>
     </div>

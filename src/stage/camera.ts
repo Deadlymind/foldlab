@@ -2,7 +2,7 @@
 // it lies on the drawing; while it folds, the view swings round to where the
 // closed box looks best. What the user turns is added to that.
 import { type Blank, corners, during } from "@/box/blank";
-import { join, type Mat, move } from "@/box/matrix";
+import { applyTurn, join, type Mat, minus, move } from "@/box/matrix";
 import { centreOf, facing } from "@/box/solid";
 import type { Camera } from "./stage";
 
@@ -15,38 +15,46 @@ export const angleAt = (blank: Blank, t: number, orbit: Orbit) => {
   return { yaw: blank.view.yaw * share + orbit.yaw, pitch: Math.max(-89, Math.min(89, blank.view.pitch * share + orbit.pitch)) };
 };
 
-const fits = new WeakMap<Blank, number[]>();
-/** The radius of the ball around the box, for a row of moments. The view keeps it in the frame. */
-export function reachAt(blank: Blank, t: number): number {
-  let list = fits.get(blank);
-  if (!list) {
-    list = Array.from({ length: 21 }, (_, index) => {
-      const points = corners(blank, blank.pose(index / 20));
-      const middle = centreOf(points);
-      return Math.max(...points.map((point) => Math.hypot(point[0] - middle[0], point[1] - middle[1], point[2] - middle[2])));
-    });
-    fits.set(blank, list);
+/** The part of the pane that the box fills as long as nobody has turned it, and how far away the eye is, in multiples of the size of the box. */
+const room = 0.86;
+export const farAway = 5.2;
+
+type Frame = { /** The radius of the ball around the box. */ reach: number; /** The width and height of what the pane has to show. */ across: number; tall: number };
+const frames = new WeakMap<Blank, Frame[]>();
+function measure(blank: Blank, t: number): Frame {
+  const points = corners(blank, blank.pose(t));
+  const middle = centreOf(points);
+  const out = points.map((point) => minus(point, middle));
+  const reach = Math.max(...out.map((point) => Math.hypot(...point)));
+  const turn = facing(angleAt(blank, t, front));
+  const eye = reach * farAway;
+  let across = 0;
+  let tall = 2.04 * reach;
+  for (const point of out) {
+    const [x, y, z] = applyTurn(turn, point);
+    // As it stands it keeps a margin. However it is turned, it stays in the pane.
+    across = Math.max(across, (2 * Math.abs(x)) / (1 - z / eye) / room, (2 * Math.hypot(point[0], point[2])) / (1 - Math.abs(point[1]) / eye));
+    tall = Math.max(tall, (2 * Math.abs(y)) / (1 - z / eye) / room);
   }
+  return { reach, across, tall };
+}
+/** What the pane has to hold at a moment of the folding, in millimetres. */
+export function frameAt(blank: Blank, t: number): Frame {
+  const list = frames.get(blank) ?? Array.from({ length: 21 }, (_, index) => measure(blank, index / 20));
+  frames.set(blank, list);
   const at = t * 20;
   const index = Math.min(19, Math.floor(at));
-  return list[index] + (list[index + 1] - list[index]) * (at - index);
+  const between = (key: keyof Frame) => list[index][key] + (list[index + 1][key] - list[index][key]) * (at - index);
+  return { reach: between("reach"), across: between("across"), tall: between("tall") };
 }
-
-/** The part of the pane that a folded box may fill, and how far away the eye is, in multiples of the size of the box. */
-const room = 0.86;
-const roomier = 1.12;
-export const farAway = 5.2;
-/** The side of a square around the folded box, in millimetres, that fits the pane exactly as the camera below shows it. */
-export const frameAt = (blank: Blank, t: number): number => (2 * reachAt(blank, t)) / (roomier * room);
 
 export function cameraFor(blank: Blank, t: number, pose: readonly Mat[], orbit: Orbit, width: number, height: number): Camera {
   const middle = centreOf(corners(blank, pose));
-  const reach = reachAt(blank, t);
+  const { reach, across, tall } = frameAt(blank, t);
   const flat = 1 - during(t, 0, 0.5);
-  // Flat on the table it may fill the pane by its real width and height; a folded box needs its whole ball.
-  const ball = Math.min(width, height) / (2 * reach);
-  const sheet = Math.min(width / blank.bounds.w, height / blank.bounds.h);
-  const scale = (ball * roomier * (1 - flat) + sheet * flat) * room * orbit.zoom;
+  // Flat on the table nobody turns it, so only its width and height count.
+  const sheet = Math.min(width / blank.bounds.w, height / blank.bounds.h) * room;
+  const scale = (Math.min(width / across, height / tall) * (1 - flat) + sheet * flat) * orbit.zoom;
   const view = join(facing(angleAt(blank, t, orbit)), move(-middle[0], -middle[1], -middle[2]));
   return { view, scale, centre: [width / 2 + orbit.x, height / 2 + orbit.y], distance: reach * farAway };
 }

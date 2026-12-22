@@ -473,8 +473,16 @@ html[dir="rtl"] .panes > section {
   left: 50%;
   width: 2px;
   height: 20px;
-  margin-inline-start: -1px;
+  margin-left: -1px;
   background: #1c5bb8;
+}
+.hold-turn[data-below] {
+  top: calc(100% + var(--away) + 22px);
+  bottom: auto;
+}
+.hold-turn[data-below]::after {
+  top: auto;
+  bottom: calc(100% + 2px);
 }
 .pattern-pane[data-gripped] :is(.hold, .hold-frame *) {
   cursor: inherit;
@@ -1717,8 +1725,8 @@ p.warning,
     width: 100%;
     max-width: none;
     max-height: 78dvh !important;
-    padding: 20px 14px calc(18px + env(safe-area-inset-bottom));
-    clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 100%, 0 100%);
+    padding: 20px 18px calc(18px + env(safe-area-inset-bottom));
+    clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 100%, 0 100%);
   }
   .flap::backdrop {
     background: rgb(43 26 15 / 0.5);

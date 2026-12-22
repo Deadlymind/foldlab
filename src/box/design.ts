@@ -44,8 +44,8 @@ export const boards = [
   { id: "card", name: "Card", board: 0.4, weight: 300, inside: "#f3efe6" },
   { id: "kraft", name: "Kraft board", board: 0.5, weight: 350, inside: "#c0946a" },
   { id: "solid", name: "Grey board", board: 1, weight: 620, inside: "#a39d92" },
-  { id: "flute", name: "Corrugated, 1.5 mm", board: 1.5, weight: 420, inside: "#c0946a" },
-  { id: "double", name: "Corrugated, 3 mm", board: 3, weight: 520, inside: "#c0946a" },
+  { id: "flute", name: "Fine corrugated", board: 1.5, weight: 420, inside: "#c0946a" },
+  { id: "double", name: "Corrugated", board: 3, weight: 520, inside: "#c0946a" },
 ] as const;
 export const boardOf = (design: Pick<Design, "board" | "weight">) => boards.find((one) => one.board === design.board && one.weight === design.weight);
 

@@ -30,10 +30,11 @@ const glowing = 1000;
 /** The box as plain shapes: until the 3D view has started, and in browsers that have none. */
 function StillBox({ blank, design, fold, orbit }: { blank: Blank; design: Design; fold: number; orbit: Orbit }) {
   const drawing = solid(blank, blank.pose(fold), angleAt(blank, fold, orbit), farAway);
-  const side = frameAt(blank, fold) / orbit.zoom;
+  const frame = frameAt(blank, fold);
+  const [w, h] = [frame.across / orbit.zoom, frame.tall / orbit.zoom];
   const panels = new Map(groundsOf(blank, design).map(({ panel, colour }) => [panel, colour]));
   return (
-    <svg className="still-box" viewBox={`${-side / 2} ${-side / 2} ${side} ${side}`} aria-hidden="true">
+    <svg className="still-box" viewBox={`${-w / 2} ${-h / 2} ${w} ${h}`} aria-hidden="true">
       {solidShapes(drawing, { stock: design.stock, inside: design.inside, panels }, { x: 0, y: 0 }, 1).map(({ d, colour, cuts, creases }, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: the pieces are in drawing order and have no other name
         <g key={index}>

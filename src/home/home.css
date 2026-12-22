@@ -380,6 +380,8 @@ html[dir="rtl"] :is(.hero-fold, .hero-words, .hero-inside, .hero-steps) {
   text-underline-offset: 0.2em;
 }
 .kinds li span {
+  /* Room for three lines, so that the names of a row stand on one line. */
+  min-height: 4.05em;
   color: var(--quiet);
   font-size: 1rem;
   line-height: 1.35;

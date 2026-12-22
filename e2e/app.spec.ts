@@ -158,7 +158,8 @@ test.describe("the workspace", () => {
     if (!knob || !after) throw new Error("The mark cannot be turned.");
     await page.mouse.move(knob.x + 7, knob.y + 7);
     await page.mouse.down();
-    await page.mouse.move(after.x + after.width + 60, after.y + after.height / 2, { steps: 8 });
+    // The knob of a mark near the upper edge hangs below it, clear of the ruler. A quarter turn to the right brings it to the left.
+    await page.mouse.move(after.x - 60, after.y + after.height / 2, { steps: 8 });
     await page.mouse.up();
     await expect(page.getByRole("textbox", { name: "Turn", exact: true })).toHaveValue("90");
   });
@@ -246,7 +247,7 @@ test.describe("the workspace", () => {
     await board.fill("#ffcc00");
     await expect(page.locator(".pattern-pane .pattern-stock")).toHaveAttribute("fill", "#ffcc00");
     await tab(page, "Board").click();
-    await page.getByRole("button", { name: /^Corrugated, 3 mm/ }).click();
+    await page.getByRole("button", { name: /^Corrugated/ }).click();
     await expect(page.getByRole("textbox", { name: "Thickness" })).toHaveValue("3");
     await expect(page.getByText("56 × 25 × 76 mm")).toBeVisible();
     await page.waitForTimeout(900);
@@ -311,7 +312,7 @@ test.describe("the workspace", () => {
     await shoot(page, "app-editor-keys");
   });
 
-  test("shows the pattern without help from the graphics card", async ({ page }) => {
+  test("shows box and page without help from the graphics card", async ({ page }) => {
     await page.addInitScript(() => {
       const plain = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
@@ -323,6 +324,12 @@ test.describe("the workspace", () => {
     await openEditor(page);
     await expect(page.getByText(/This browser cannot show the print on the folded box/)).toBeVisible();
     await shoot(page, "app-editor-plain");
+    await page.goto("/");
+    await settle(page, 1500);
+    for (let index = 0; index < 11; index += 1) await page.keyboard.press("ArrowRight");
+    await expect(page.locator(".spare-box")).toHaveCount(1);
+    await page.waitForTimeout(700);
+    await shoot(page, "app-home-plain");
     expect(problems).toEqual([]);
   });
 });
@@ -513,8 +520,32 @@ test.describe("in one hand", () => {
   });
 });
 
+test("holds in windows of other sizes", async ({ page }) => {
+  test.slow();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [width, height] of [[360, 740], [768, 1024], [1024, 768], [1920, 1080]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await settle(page, 900);
+    await shoot(page, `app-size-${width}-home`);
+    expect(await overflow(page)).toEqual([]);
+    await openEditor(page);
+    await page.waitForTimeout(500);
+    await shoot(page, `app-size-${width}-editor`);
+    expect(await overflow(page)).toEqual([]);
+  }
+});
+
 test("reads from right to left and in long words", async ({ page }) => {
+  test.slow();
   await page.setViewportSize(sizes.desktop);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const language of ["ar", "de", "ja"]) {
+    await page.goto(`/?lang=${language}`);
+    await settle(page, 1200);
+    await shoot(page, `app-home-${language}`);
+    expect(await overflow(page)).toEqual([]);
+  }
   for (const language of ["ar", "de"]) {
     await openEditor(page, `/editor/?lang=${language}`);
     await page.waitForTimeout(700);

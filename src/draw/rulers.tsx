@@ -15,7 +15,7 @@ const inchNames: Record<Measure, string> = { w: "Width in inches", d: "Depth in 
 const reach = { top: 46, bottom: 46, left: 64, right: 64 };
 /** How much room the rulers need around a blank, in pixels. Many of them fit into the hollows of the outline. */
 export function roomAround({ bounds, rulers }: Blank): { top: number; right: number; bottom: number; left: number } {
-  const room = { top: 6, right: 6, bottom: 6, left: 6 };
+  const room = { top: 14, right: 14, bottom: 14, left: 14 };
   for (const { side, from, to, clear = 0 } of rulers) {
     const free = side === "top" ? Math.min(from[1], to[1]) - clear - bounds.y : side === "bottom" ? bounds.y + bounds.h - Math.max(from[1], to[1]) - clear : side === "left" ? Math.min(from[0], to[0]) - clear - bounds.x : bounds.x + bounds.w - Math.max(from[0], to[0]) - clear;
     // Half of what is free counts, because a small screen shows it at half the size.
