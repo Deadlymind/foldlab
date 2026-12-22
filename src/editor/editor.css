@@ -1970,9 +1970,9 @@ p.warning,
     inset-block: 0;
     inset-inline-end: 100%;
     display: none;
-    width: clamp(250px, 41vw, 350px);
+    /* As wide as the half that it covers. */
+    width: max(250px, calc((100vw - 76px - env(safe-area-inset-right, 0px)) * 0.46));
     padding: 16px 16px 24px;
-    border-inline-start: 1px solid var(--line);
     background: var(--ground);
   }
   .inspector[data-open] .settings {
@@ -2006,7 +2006,11 @@ p.warning,
     grid-template: "head head head" auto "formats look options" minmax(0, 1fr) "foot foot foot" auto / 176px minmax(0, 1fr) 260px;
   }
   .export header {
-    padding: 8px 60px 8px 20px;
+    min-height: 48px;
+    padding: 0 60px 0 20px;
+  }
+  .export header .icon-button {
+    inset-block-start: 2px;
   }
   .export h2 {
     font-size: calc(1.6rem * var(--large));

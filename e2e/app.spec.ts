@@ -374,6 +374,70 @@ test.describe("the workspace", () => {
     await shoot(page, "app-editor-keys");
   });
 
+  test("takes clumsy hands, and every step back", async ({ page }) => {
+    test.setTimeout(150_000);
+    await page.setViewportSize(sizes.desktop);
+    const problems = watch(page);
+    await openEditor(page);
+    const drawing = () => page.locator(".pattern-pane .pattern").evaluate((element) => element.outerHTML);
+    const [undo, redo] = [page.getByRole("button", { name: "Undo" }), page.getByRole("button", { name: "Redo" })];
+    // The same clumsy hands every time.
+    let seed = 20;
+    const one = <T>(list: readonly T[]): T => {
+      seed = (seed * 48_271) % 2_147_483_647;
+      return list[seed % list.length];
+    };
+    const numbers = ["", "0", "-5", "1e9", "wide", "99999", "62,5", "2 1/2 in", " ", "1.2.3", "٤٤", "88"];
+    const words = ["", "Donaudampfschifffahrtsgesellschaft", "one\ntwo\n\n\nthree\n", "\u{1f4e6} شاي 茶", "   ", "W".repeat(260), "<b>&amp;</b>"];
+    for (let round = 0; round < 3; round += 1) {
+      const before = await drawing();
+      let done = 0;
+      for (let step = 0; step < 60; step += 1) {
+        const kind = await page.evaluate((pick) => {
+          document.querySelector("[data-clumsy]")?.removeAttribute("data-clumsy");
+          const all = [...document.querySelectorAll<HTMLElement>(".bench :is(button, input, select, textarea)")].filter((element) => {
+            const name = `${element.getAttribute("aria-label") ?? ""} ${element.textContent}`;
+            return !element.matches(":disabled, [type=file]") && element.checkVisibility({ visibilityProperty: true }) && !/Download|Send to|File|files|Picture|Undo|Redo/.test(name);
+          });
+          const found = all[pick % all.length];
+          found.setAttribute("data-clumsy", "");
+          return found instanceof HTMLInputElement ? found.type : found.localName;
+        }, one([...Array(997).keys()]));
+        const target = page.locator("[data-clumsy]");
+        const act = async () => {
+          if (kind === "textarea") return target.fill(one(words), { timeout: 1500 });
+          if (kind === "select") return target.selectOption({ index: one([1, 2, 3]) }, { timeout: 1500 });
+          if (kind === "color") return target.fill(one(["#12ab9f", "#ffffff", "#000000"]), { timeout: 1500 });
+          if (kind === "text") {
+            await target.fill(one(numbers), { timeout: 1500 });
+            return page.keyboard.press(one(["Enter", "Tab", "Escape", "ArrowUp"]));
+          }
+          if (kind === "range") {
+            await target.focus({ timeout: 1500 });
+            return page.keyboard.press(one(["End", "Home", "PageUp", "ArrowRight", "ArrowLeft"]));
+          }
+          return target.click({ timeout: 1500, force: true });
+        };
+        // What has gone away or lies under something else is missed, as it is by a hand.
+        done += await act().then(() => 1, () => 0);
+        if (step % 9 === 8) await page.keyboard.press(one(["ControlOrMeta+z", "ControlOrMeta+Shift+z", "Escape", "Delete"]));
+      }
+      expect(done).toBeGreaterThan(40);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(400);
+      if (!round) await shoot(page, "app-editor-clumsy");
+      if (await page.locator(".flat-half .sheet-pane").count()) await tab(page, "Print").click();
+      const after = await drawing();
+      for (let count = 0; count < 90 && (await undo.isEnabled()); count += 1) await undo.click();
+      await expect(undo).toBeDisabled();
+      expect(await drawing()).toBe(before);
+      for (let count = 0; count < 90 && (await redo.isEnabled()); count += 1) await redo.click();
+      expect(await drawing()).toBe(after);
+      for (let count = 0; count < 90 && (await undo.isEnabled()); count += 1) await undo.click();
+    }
+    expect(problems).toEqual([]);
+  });
+
   test("shows box and page without help from the graphics card", async ({ page }) => {
     await page.addInitScript(() => {
       const plain = HTMLCanvasElement.prototype.getContext;

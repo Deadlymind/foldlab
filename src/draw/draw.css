@@ -76,10 +76,12 @@
   --thin: color-mix(in srgb, var(--text) 62%, transparent);
 }
 .ruler:is([data-side="top"], [data-side="bottom"]) {
+  container-type: inline-size;
   height: 44px;
   background: linear-gradient(var(--thin), var(--thin)) center / 100% 1.5px no-repeat;
 }
 .ruler:is([data-side="left"], [data-side="right"]) {
+  container-type: size;
   width: 62px;
   background: linear-gradient(var(--thin), var(--thin)) center / 1.5px 100% no-repeat;
 }
@@ -128,6 +130,13 @@
 }
 .ruler-number {
   display: none;
+}
+/* On a short line the number makes way for the handle at its end. */
+.ruler:is([data-side="top"], [data-side="bottom"]) > :is(.measure-field, .ruler-number) {
+  translate: min(0px, 50cqw - 10px - 50%) 0;
+}
+.ruler:is([data-side="left"], [data-side="right"]) > :is(.measure-field, .ruler-number) {
+  translate: 0 min(0px, 50cqh - 10px - 50%);
 }
 .ruler-grip {
   position: absolute;

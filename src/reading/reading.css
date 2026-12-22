@@ -170,6 +170,7 @@
 }
 .sized text,
 .named text {
+  direction: ltr;
   font-family: var(--print-font);
   font-weight: 700;
   fill: var(--text);
