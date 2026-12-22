@@ -10,7 +10,6 @@ import { toast, useDraft, useHistory } from "@/kit";
 import { useLocale } from "@/use-locale";
 import { askedIn } from "./address";
 import { draftName } from "./draft-name";
-import { clearLeft, leaveBehind, leftBehind } from "./last-words";
 import { type Earlier, readShelf, shelve } from "./shelf";
 
 export type Change = (next: Design | ((now: Design) => Design), label?: string) => void;
@@ -26,6 +25,8 @@ export type Box = {
   /** Runs once the stored box is back, so that nothing gets lost in between. */
   whenReady: (run: () => void) => void;
   savedAt: number | null;
+  /** True while a change waits to be stored. */
+  pending: boolean;
   refused: boolean;
   earlier: readonly Earlier[];
 };
@@ -46,10 +47,6 @@ export function useBox(): Box {
   const asked = useRef(false);
   const latest = useRef(design);
   latest.current = design;
-  /** When the box was last changed in this visit, and when the store last got it. */
-  const changedAt = useRef(0);
-  const storedAt = useRef(0);
-  const openedAt = useRef(0);
   const [earlier, setEarlier] = useState<readonly Earlier[]>([]);
 
   const claim = useCallback(() => {
@@ -58,7 +55,6 @@ export function useBox(): Box {
   }, []);
 
   useEffect(() => {
-    openedAt.current = Date.now();
     const wanted = askedIn(location.search);
     if (wanted) {
       make.current = wanted;
@@ -121,7 +117,6 @@ export function useBox(): Box {
       const after = typeof next === "function" ? next(latest.current) : next;
       if (after === latest.current) return;
       claim();
-      changedAt.current = Date.now();
       // Two changes in one go build on each other, not on what was drawn last.
       latest.current = after;
       if (pressed.current) {
@@ -149,41 +144,15 @@ export function useBox(): Box {
     claim();
     reset(kept);
   };
-  const restored = useRef(false);
-  /** What was left behind is newer than what is stored, because every later saving clears it. */
+  const opened = useRef(false);
+  /** Gets what was stored when the page opens, and later the box of another tab, if somebody asks for it. */
   const restore = (stored: unknown) => {
-    if (restored.current) return;
-    restored.current = true;
-    const left = leftBehind();
-    const kept = left?.design ?? readDesign(stored);
-    if (kept) bringBack(kept);
-    // Until it is stored again, it has to be left behind again.
-    if (left && !asked.current) changedAt.current = Date.now();
+    const kept = readDesign(stored);
+    if (kept && opened.current) change(kept);
+    else if (kept) bringBack(kept);
+    opened.current = true;
   };
-  const draft = useDraft<Design>(draftName, own ? design : null, restore);
-  const { savedAt, ready } = draft;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once, when it is clear that nothing was stored
-  useEffect(() => {
-    if (ready) restore(undefined);
-  }, [ready]);
-  useEffect(() => {
-    if (!savedAt) return;
-    storedAt.current = savedAt;
-    // At first this is the time of an earlier visit, and what was left behind after it is still needed.
-    if (savedAt >= openedAt.current) clearLeft();
-  }, [savedAt]);
-  useEffect(() => {
-    const leave = () => {
-      // The store gets what was last drawn, which can be a moment older than the last change.
-      if (changedAt.current && changedAt.current > storedAt.current - 100) leaveBehind(latest.current);
-    };
-    window.addEventListener("pagehide", leave);
-    return () => {
-      window.removeEventListener("pagehide", leave);
-      // Another page of the site is opened without the browser leaving this one.
-      leave();
-    };
-  }, []);
+  const { savedAt, pending, ready, refused } = useDraft<Design>(draftName, own ? design : null, restore);
 
   const waiting = useRef<(() => void)[]>([]);
   const isReady = useRef(ready);
@@ -204,5 +173,5 @@ export function useBox(): Box {
     held.current = undefined;
     setLive(undefined);
   };
-  return { design, change, undo, redo, canUndo: canUndo || live !== undefined, canRedo: canRedo && live === undefined, exchange, whenReady, savedAt, refused: draft.refused, earlier };
+  return { design, change, undo, redo, canUndo: canUndo || live !== undefined, canRedo: canRedo && live === undefined, exchange, whenReady, savedAt, pending, refused, earlier };
 }

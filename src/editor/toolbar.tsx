@@ -59,7 +59,7 @@ function FileFlap({ box, actions }: { box: Box; actions: FileActions }) {
               ))}
             </ul>
             <p className="file-state" data-bad={box.refused || undefined}>
-              {box.refused ? t("This browser does not store your work. Save a FoldLab file to keep it.") : box.savedAt ? t("Saved in this browser at {time}", { time: time(box.savedAt, { timeStyle: "short" }) }) : t("Whatever you change is saved in this browser.")}
+              {box.refused ? t("This browser does not store your work. Save a FoldLab file to keep it.") : box.pending ? t("Saving in this browser") : box.savedAt ? t("Saved in this browser at {time}", { time: time(box.savedAt, { timeStyle: "short" }) }) : t("Whatever you change is saved in this browser.")}
             </p>
             {box.earlier.length > 0 && (
               <>

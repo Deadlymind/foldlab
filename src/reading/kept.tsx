@@ -3,20 +3,25 @@ import { useEffect, useState } from "react";
 import { readDesign } from "@/box/design";
 import { titleOf } from "@/box/title";
 import { draftName, settingsName, shelfName } from "@/editor/draft-name";
-import { clearLeft, leftBehind } from "@/editor/last-words";
 import { readShelf } from "@/editor/shelf";
 import { plural, t } from "@/i18n";
 import { readableSize, readKey, removeKey, toast } from "@/kit";
+import { asideOf } from "@/kit/keep";
 import { useLocale } from "@/use-locale";
 
-type Kept = { last?: { name: string; bytes: number; at: number }; earlier: { count: number; bytes: number }; habits: boolean };
+type Stored = { name: string; bytes: number; at: number };
+type Kept = { last?: Stored; /** The version of another tab, when both were changed. */ other?: Stored; earlier: { count: number; bytes: number }; habits: boolean };
 const bytesOf = (value: unknown): number => new Blob([JSON.stringify(value) ?? ""]).size;
 
+async function storedAs(key: string): Promise<Stored | undefined> {
+  const saved = await readKey<{ at: number; value: unknown }>(key);
+  const design = saved && readDesign(saved.value);
+  return design && { name: titleOf(design), bytes: bytesOf(design), at: saved.at };
+}
+
 async function look(): Promise<Kept> {
-  const [saved, shelf, habits] = await Promise.all([readKey<{ at: number; value: unknown }>(draftName), readShelf(), readKey<unknown>(settingsName)]);
-  const stored = saved && readDesign(saved.value);
-  const last = leftBehind() ?? (stored && { at: saved.at, design: stored });
-  return { last: last && { name: titleOf(last.design), bytes: bytesOf(last.design), at: last.at }, earlier: { count: shelf.length, bytes: shelf.length ? bytesOf(shelf) : 0 }, habits: habits !== undefined && habits !== null };
+  const [last, other, shelf, habits] = await Promise.all([storedAs(draftName), storedAs(asideOf(draftName)), readShelf(), readKey<unknown>(settingsName)]);
+  return { last, other, earlier: { count: shelf.length, bytes: shelf.length ? bytesOf(shelf) : 0 }, habits: habits !== undefined && habits !== null };
 }
 
 /** Shows what is stored on this device, and clears it. */
@@ -29,11 +34,15 @@ export function KeptHere() {
       .then(setKept)
       .catch(() => setRefused(true));
   }, []);
-  const empty = kept !== undefined && !kept.last && !kept.earlier.count && !kept.habits;
+  const empty = kept !== undefined && !kept.last && !kept.other && !kept.earlier.count && !kept.habits;
+  const named = ({ name, at }: Stored) => (
+    <dd data-user-content>
+      {name}, {new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(at)}
+    </dd>
+  );
   const clear = async () => {
     try {
       await Promise.all([draftName, shelfName, settingsName].map(removeKey));
-      clearLeft();
       setKept(await look());
       toast.success(t("The saved work is gone."));
     } catch {
@@ -50,12 +59,15 @@ export function KeptHere() {
           <div>
             <dt>Your last box</dt>
             <dd>{kept ? (kept.last ? readableSize(kept.last.bytes) : t("None")) : ""}</dd>
-            {kept?.last && (
-              <dd data-user-content>
-                {kept.last.name}, {new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(kept.last.at)}
-              </dd>
-            )}
+            {kept?.last && named(kept.last)}
           </div>
+          {kept?.other && (
+            <div>
+              <dt>{t("The box from another tab")}</dt>
+              <dd>{readableSize(kept.other.bytes)}</dd>
+              {named(kept.other)}
+            </div>
+          )}
           <div>
             <dt>Earlier boxes</dt>
             <dd>{kept ? (kept.earlier.count ? readableSize(kept.earlier.bytes) : t("None")) : ""}</dd>

@@ -277,6 +277,10 @@ html[dir="rtl"] .panes > section {
   display: grid;
   grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr);
 }
+/* What stands below the drawing has its height from the start, or the drawing would move while the page arrives. */
+.bench:not([data-open]) .flat-half {
+  grid-template-rows: minmax(0, 1fr) auto minmax(46px, auto);
+}
 .box-half {
   flex: 1 1 0;
 }
@@ -1502,22 +1506,13 @@ p.warning,
   color: var(--quiet);
   overflow-wrap: anywhere;
 }
-.export footer p:is([data-done], [data-bad]) {
-  color: var(--text);
-  font-weight: 650;
-}
-.export footer p[data-bad] {
-  color: var(--cut);
-}
-.export footer p svg {
-  display: inline-block;
-  margin-inline-end: 8px;
-  vertical-align: -3px;
-}
 
-/* Notices stand above the fold control, not on it. */
-.frame[data-place="editor"] .k-toasts {
-  bottom: calc(118px + env(safe-area-inset-bottom));
+/* Notices stand above the fold control, and in the export above its buttons. */
+.frame[data-place="editor"] {
+  --k-toast-bottom: calc(118px + env(safe-area-inset-bottom, 0px));
+}
+.export {
+  --k-toast-bottom: calc((100dvh - min(760px, 100dvh - 40px)) / 2 + 84px);
 }
 
 /* Less room */
@@ -1598,8 +1593,9 @@ p.warning,
 /* In one hand */
 @media (max-width: 559px), (max-width: 699px) and (min-height: 501px) {
   .bench {
-    grid-template: "bar" auto "sides" auto "panes" minmax(0, 1fr) "inspector" auto / minmax(0, 1fr);
+    grid-template: "bar" auto "sides" auto "panes" minmax(0, 1fr) "inspector" minmax(56px, auto) / minmax(0, 1fr);
     min-height: 420px;
+    --measures: 68px;
   }
   .bench-bar {
     gap: 0;
@@ -1658,6 +1654,9 @@ p.warning,
   .flat-half,
   .box-half {
     flex: 1 1 100%;
+  }
+  .bench:not([data-open]) .flat-half {
+    grid-template-rows: minmax(0, 1fr) minmax(var(--measures), auto) minmax(52px, auto);
   }
   .bench[data-side="pattern"] .box-half,
   .bench[data-side="box"] .flat-half,
@@ -1741,8 +1740,11 @@ p.warning,
     inset: -14px;
   }
 
-  .frame[data-place="editor"] .k-toasts {
-    bottom: calc(70px + env(safe-area-inset-bottom));
+  .frame[data-place="editor"] {
+    --k-toast-bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+  }
+  .export {
+    --k-toast-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   }
 
   /* The settings come up from the lower edge, and the drawing makes room for them. */
@@ -1883,14 +1885,17 @@ p.warning,
     padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
     background: var(--ground);
   }
-  .export footer p:not([data-done], [data-bad]) {
-    display: none;
-  }
   .export footer p {
-    flex-basis: 100%;
+    display: none;
   }
   .export footer .button.red {
     flex: 1;
+  }
+}
+/* Under a finger, fields are higher. */
+@media (max-width: 699px) and (pointer: coarse) {
+  .bench {
+    --measures: 78px;
   }
 }
 @media (max-width: 379px) {
@@ -1994,8 +1999,11 @@ p.warning,
   .settings-head h2 {
     font-size: calc(1.6rem * var(--large));
   }
-  .frame[data-place="editor"] .k-toasts {
-    bottom: 56px;
+  .frame[data-place="editor"] {
+    --k-toast-bottom: 56px;
+  }
+  .export {
+    --k-toast-bottom: 72px;
   }
 
   .export {

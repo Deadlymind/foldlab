@@ -16,8 +16,8 @@ export type Exporter = {
   busy: Format | undefined;
   /** From 0 to 1, where the work has steps that can be counted. */
   progress: number | undefined;
-  /** Makes a file and saves it on the device. `quiet` leaves the telling to whoever asked, who gets the file, or why there is none. */
-  run: (format: Format, quiet?: boolean) => Promise<File | Error | undefined>;
+  /** Makes a file, saves it on the device and says so. */
+  run: (format: Format) => Promise<void>;
   /** Makes a file and hands it over. */
   make: (format: Format) => Promise<File>;
   /** The picture of the folded box, small, to look at before it is saved. */
@@ -52,23 +52,20 @@ export function useExport(design: Design, options: Options, stand: Stand): Expor
   }, []);
 
   const run = useCallback(
-    async (format: Format, quiet = false) => {
+    async (format: Format) => {
       // One at a time: a second click while a file is being made is the same wish.
       if (working.current) return;
       working.current = true;
       setBusy(format);
+      setProgress(undefined);
       try {
         const file = await make(format);
-        save(file, file.name, { quiet });
-        return file;
+        save(file, file.name);
       } catch (error) {
-        const reason = error instanceof Error ? error : new Error(String(error));
-        if (!quiet) toast.error(t("The file could not be made."), { description: t(reason.message) });
-        return reason;
+        toast.error(t("The file could not be made."), { description: error instanceof Error ? t(error.message) : undefined });
       } finally {
         working.current = false;
         setBusy(undefined);
-        setProgress(undefined);
       }
     },
     [make],

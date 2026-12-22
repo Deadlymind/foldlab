@@ -379,7 +379,16 @@ test.describe("the workspace", () => {
     await page.setViewportSize(sizes.desktop);
     const problems = watch(page);
     await openEditor(page);
-    const drawing = () => page.locator(".pattern-pane .pattern").evaluate((element) => element.outerHTML);
+    // What is drawn, however it was written down: the server and the browser put attributes in a different order.
+    const drawing = () =>
+      page.locator(".pattern-pane .pattern").evaluate((pattern) =>
+        [...pattern.querySelectorAll<SVGElement>("*")]
+          .map((one) => {
+            const attributes = [...one.attributes].filter(({ name }) => name !== "style").map(({ name, value }) => `${name}=${value}`);
+            return [one.localName, one.style.cssText, ...attributes.sort(), one.children.length ? "" : one.textContent].join(" ");
+          })
+          .join("\n"),
+      );
     const [undo, redo] = [page.getByRole("button", { name: "Undo" }), page.getByRole("button", { name: "Redo" })];
     // The same clumsy hands every time.
     let seed = 20;
@@ -502,8 +511,15 @@ test.describe("files", () => {
     await expect(dialog.getByRole("img", { name: "The folded box as it will be saved" })).toBeVisible({ timeout: 20_000 });
     await shoot(page, "app-export-png");
     const picture = await saved(page, () => dialog.getByRole("button", { name: "Download PNG" }).click());
-    await expect(dialog.getByText(/^Saved Spare time\.png, /)).toBeVisible();
+    // The notice comes to the window in front, and leaves its buttons free.
+    const notice = dialog.locator(".k-toast").last();
+    await expect(notice).toContainText("Saved Spare time.png");
+    await page.waitForTimeout(400);
     await shoot(page, "app-export-saved");
+    const [message, foot] = [await notice.boundingBox(), await dialog.locator("footer").boundingBox()];
+    expect((message?.y ?? 0) + (message?.height ?? 0)).toBeLessThanOrEqual(foot?.y ?? 0);
+    await notice.getByRole("button", { name: "Close" }).click();
+    await expect(notice).toHaveCount(0);
     expect(picture.bytes.subarray(1, 4).toString()).toBe("PNG");
     expect([picture.bytes.readUInt32BE(16), picture.bytes.readUInt32BE(20)]).toEqual([2000, 2000]);
     expect(picture.bytes.length).toBeGreaterThan(60_000);
@@ -604,6 +620,42 @@ test.describe("what stays", () => {
     await expect(printed(page, "Low tide")).toHaveCount(0);
   });
 
+  test("two tabs with different boxes both keep theirs", async ({ page, context }) => {
+    await page.setViewportSize(sizes.desktop);
+    const depth = (one: Page) => one.getByRole("textbox", { name: "Depth in millimetres" });
+    const type = async (one: Page, size: string) => {
+      await one.waitForTimeout(1200);
+      await depth(one).fill(size);
+      await depth(one).press("Enter");
+      await one.waitForTimeout(1500);
+    };
+    await openEditor(page);
+    await type(page, "51");
+    const second = await context.newPage();
+    await second.setViewportSize(sizes.desktop);
+    await openEditor(second);
+    await expect(depth(second)).toHaveValue("51");
+    await type(second, "44");
+    await second.close();
+    await type(page, "57");
+    await openEditor(page);
+    await expect(depth(page)).toHaveValue("57");
+    await page.getByRole("button", { name: "Show the other one" }).click();
+    await expect(depth(page)).toHaveValue("44");
+    await shoot(page, "app-editor-other-tab");
+    // Undo knows the way back as well.
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(depth(page)).toHaveValue("57");
+    await page.getByRole("button", { name: "Redo" }).click();
+    await page.getByRole("button", { name: "Switch back" }).click();
+    await expect(depth(page)).toHaveValue("57");
+    await page.goto("/privacy/");
+    await expect(page.getByText("The box from another tab")).toBeVisible();
+    await page.getByRole("button", { name: "Clear saved work" }).click();
+    await expect(page.getByText("Nothing is saved, so there is nothing to clear.")).toBeVisible();
+    await expect(page.getByText("The box from another tab")).toHaveCount(0);
+  });
+
   test("the page that folds opens as a box in the editor", async ({ page }) => {
     await page.setViewportSize(sizes.desktop);
     await page.goto("/");
@@ -658,6 +710,11 @@ test.describe("in one hand", () => {
     expect(await flaws(page, ".export")).toEqual([]);
     const pdf = await saved(page, () => page.getByRole("dialog", { name: "Take it with you" }).getByRole("button", { name: "Download PDF" }).tap());
     expect(pdf.bytes.subarray(0, 5).toString()).toBe("%PDF-");
+    await expect(page.locator(".export .k-toast")).toContainText("Saved In one hand.pdf");
+    await page.waitForTimeout(400);
+    await shoot(page, "app-phone-export-saved");
+    const [message, foot] = [await page.locator(".export .k-toast").boundingBox(), await page.locator(".export footer").boundingBox()];
+    expect((message?.y ?? 0) + (message?.height ?? 0)).toBeLessThanOrEqual(foot?.y ?? 0);
     expect(problems).toEqual([]);
   });
 });

@@ -1,5 +1,5 @@
 "use client";
-import { Check as Done, Download, TriangleAlert, X } from "lucide-react";
+import { Download, TriangleAlert, X } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { Nest } from "@/box/nest";
 import { type PaperId, pagesOf, papers } from "@/box/pages";
@@ -9,7 +9,7 @@ import { PagePicture } from "@/draw/page-picture";
 import { Pattern } from "@/draw/pattern";
 import { SheetPicture } from "@/draw/sheet-picture";
 import { plural, t } from "@/i18n";
-import { fileName, readableSize, SendMenu } from "@/kit";
+import { fileName, SendMenu } from "@/kit";
 import type { Options } from "@/output/options";
 import { useLocale } from "@/use-locale";
 import { useBench } from "./bench";
@@ -109,10 +109,6 @@ export function ExportDialog({ options, onOptions, exporter, onClose }: { option
   const { blank, design, findings, select, surfaces } = useBench();
   const dialog = useRef<HTMLDialogElement>(null);
   const [format, setFormat] = useState<Format>("pdf");
-  /** Notices of the page lie under an open dialog, so it says itself what came of the last file. */
-  const [outcome, setOutcome] = useState<File | Error>();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: another choice makes another file
-  useEffect(() => setOutcome(undefined), [format, options, design]);
   useEffect(() => dialog.current?.showModal(), []);
   const chosen = formats.find(({ id }) => id === format) ?? formats[0];
   const { found } = useNest(blank, design, format === "sheet");
@@ -120,10 +116,6 @@ export function ExportDialog({ options, onOptions, exporter, onClose }: { option
   const empty = format === "sheet" && !found?.each;
   const name = titleOf(design);
   const { busy, progress } = exporter;
-  const download = async () => {
-    setOutcome(undefined);
-    setOutcome(await exporter.run(format, true));
-  };
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes every dialog
     <dialog ref={dialog} className="export" aria-labelledby="export-title" onClose={onClose} onClick={(event) => event.target === event.currentTarget && dialog.current?.close()}>
@@ -190,20 +182,11 @@ export function ExportDialog({ options, onOptions, exporter, onClose }: { option
           )}
         </div>
         <footer>
-          <p role="status" data-user-content translate="no" data-done={outcome instanceof File || undefined} data-bad={outcome instanceof Error || undefined}>
-            {outcome instanceof File ? (
-              <>
-                <Done size={18} aria-hidden="true" />
-                {t("Saved {name}, {size}", { name: outcome.name, size: readableSize(outcome.size) })}
-              </>
-            ) : outcome ? (
-              `${t("The file could not be made.")} ${t(outcome.message)}`
-            ) : (
-              fileName(format === "sheet" ? t("{name}, full sheet", { name }) : name, chosen.end)
-            )}
+          <p data-user-content translate="no">
+            {fileName(format === "sheet" ? t("{name}, full sheet", { name }) : name, chosen.end)}
           </p>
           {!empty && <SendMenu className="button line" like={{ name: `${name}.${chosen.end}`, type: typeOf[format] }} make={async () => [await exporter.make(format)]} />}
-          <button type="button" className="button red" aria-busy={busy === format} disabled={busy !== undefined || empty} onClick={download}>
+          <button type="button" className="button red" aria-busy={busy === format} disabled={busy !== undefined || empty} onClick={() => void exporter.run(format)}>
             <Download size={18} aria-hidden="true" />
             {t(chosen.action)}
             {busy && <span className="button-progress" style={{ inlineSize: `${Math.round((progress ?? 0.08) * 100)}%` }} />}
