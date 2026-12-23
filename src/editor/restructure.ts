@@ -11,5 +11,5 @@ export function restructure({ design, change, unit }: Pick<Bench, "design" | "ch
   change(next);
   if (!hadToGiveWay(design, next)) return;
   const written = ({ w, d, h }: Pick<typeof next, "w" | "d" | "h">) => sizeText([w, d, h], unit);
-  toast(t("The box measures {size} now.", { size: written(next) }), { id: "size", description: t("This structure cannot be built in {size}.", { size: written(design) }) });
+  toast(t("The box measures {size} now.", { size: written(next) }), { id: "size", duration: 15_000, description: t("This structure cannot be built in {size}.", { size: written(design) }) });
 }

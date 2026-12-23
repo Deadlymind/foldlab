@@ -77,7 +77,8 @@ export function useBox(): Box {
     const sample = make.current(t);
     reset(sample);
     const size = refusedSize.current;
-    if (size) toast(t("The box measures {size} now.", { size: sizeText([sample.w, sample.d, sample.h]) }), { id: "size", description: t("The link asks for {size}, and that cannot be built.", { size: sizeText(size) }) });
+    // It stands while the page still loads, so it needs its time: on a slow machine a short message was gone before the box was there.
+    if (size) toast(t("The box measures {size} now.", { size: sizeText([sample.w, sample.d, sample.h]) }), { id: "size", duration: 15_000, description: t("The link asks for {size}, and that cannot be built.", { size: sizeText(size) }) });
   }, [language, reset]);
 
   const keep = useCallback((one: Design, taken?: number) => {

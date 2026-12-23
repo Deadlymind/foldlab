@@ -446,7 +446,8 @@ test.describe("the workspace", () => {
   });
 
   test("takes clumsy hands, and every step back", async ({ page }) => {
-    test.setTimeout(150_000);
+    // 180 steps there, back and there again: 84 seconds on a quick machine, twice as long on a slow one.
+    test.setTimeout(270_000);
     await page.setViewportSize(sizes.desktop);
     const problems = watch(page);
     await openEditor(page);
@@ -837,6 +838,15 @@ test.describe("in one hand", () => {
     await page.goto("/editor/");
     await settle(page, 1200);
     await shoot(page, "app-phone-pattern");
+    // The pages hang from the header in large letters, and below them the change to the other design.
+    await page.getByRole("button", { name: "Menu", exact: true }).tap();
+    const rows = page.getByRole("navigation", { name: "Pages" }).getByRole("link");
+    await expect(rows).toHaveText(["Editor", "How it works", "FAQ", "Privacy", "Classic design"]);
+    expect(await rows.evaluateAll((all) => all.slice(0, 4).map((row) => Number.parseFloat(getComputedStyle(row).fontSize)))).toEqual([24, 24, 24, 24]);
+    await page.waitForTimeout(300);
+    await shoot(page, "app-phone-menu");
+    await page.keyboard.press("Escape");
+    await expect(rows).toHaveCount(0);
     await page.getByRole("textbox", { name: "Width", exact: true }).fill("80");
     await page.getByRole("button", { name: "Box", exact: true }).tap();
     await expect(page.locator(".box-pane[data-live]")).toHaveCount(1, { timeout: 20_000 });
