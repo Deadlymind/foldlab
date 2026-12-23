@@ -1,7 +1,6 @@
 // Laying a pattern out on sheets of paper that a home printer can take.
 import type { Blank } from "./blank";
-import type { Point, Rect } from "./shapes";
-import { contains } from "./shapes";
+import { contains, type Point, type Rect, type Shape } from "./shapes";
 
 export type PaperId = "a4" | "a3" | "letter" | "full";
 export const papers: Record<PaperId, { name: string; width: number; height: number }> = {
@@ -15,6 +14,9 @@ export const papers: Record<PaperId, { name: string; width: number; height: numb
 export const edge = 8;
 export const foot = 14;
 export const overlap = 8;
+/** The line to check the scale with: its length in the unit that people measure in, and how high above the lower edge of the paper it lies. */
+export const checkLine = { mm: 20, in: 25.4 } as const;
+export const checkRise = 13.5;
 /** What a PDF page can measure at most, in millimetres. */
 const limit = 5080;
 
@@ -26,6 +28,51 @@ export type Page = {
   part: Rect;
 };
 export type Pages = { width: number; height: number; rows: number; columns: number; pages: Page[] };
+/** What stands on a page to lay the next ones against it. Everything is in millimetres of the paper, from its upper left corner. */
+export type Joins = {
+  /** Where the edges of the pages to the right and below go. */
+  lines: readonly (readonly [Point, Point])[];
+  /** Halves of small squares in the margin. Each finds its other half when two pages lie right. */
+  marks: readonly Shape[];
+  /** The margins that have to come off, and the page that the edge under them is laid on, counted from 0. */
+  trims: readonly { side: "left" | "top"; page: number }[];
+};
+
+/** From the middle of a mark to its corner, and how far its middle is from the frame. */
+const half = 1.6;
+const off = 2;
+
+/**
+ * Pages share a strip. The margin of the next one comes off along its frame, and
+ * the edge is laid on the dashed line of the one before: only then do both show
+ * the same part of the pattern at the same place.
+ */
+export function joinsOf({ pages }: Pages, page: Page): Joins {
+  const beside = (row: number, column: number): number => pages.findIndex((other) => other.row === page.row + row && other.column === page.column + column);
+  const [before, after, above, below] = [beside(0, -1), beside(0, 1), beside(-1, 0), beside(1, 0)];
+  const [left, top, right, bottom] = [edge, edge, edge + page.part.w, edge + page.part.h];
+  const lines: [Point, Point][] = [];
+  const marks: Shape[] = [];
+  /** Half a square whose long side lies on the line, above and below the frame. `way` says to which side it points. */
+  const upright = (x: number, way: 1 | -1) => {
+    for (const y of [top - off, bottom + off]) marks.push([[x, y - half], [x + way * half, y], [x, y + half]]);
+  };
+  // Rows are put together first. After that only the outer margins are left.
+  const level = (y: number, way: 1 | -1) => {
+    for (const x of [...(before < 0 ? [left - off] : []), ...(after < 0 ? [right + off] : [])]) marks.push([[x - half, y], [x, y + way * half], [x + half, y]]);
+  };
+  if (after >= 0) {
+    lines.push([[right - overlap, top], [right - overlap, bottom]]);
+    upright(right - overlap, -1);
+  }
+  if (below >= 0) {
+    lines.push([[left, bottom - overlap], [right, bottom - overlap]]);
+    level(bottom - overlap, -1);
+  }
+  if (before >= 0) upright(left, 1);
+  if (above >= 0) level(top, 1);
+  return { lines, marks, trims: [...(before < 0 ? [] : [{ side: "left" as const, page: before }]), ...(above < 0 ? [] : [{ side: "top" as const, page: above }])] };
+}
 
 function crosses(blank: Blank, { x, y, w, h }: Rect): boolean {
   const right = x + w;

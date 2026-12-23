@@ -1235,6 +1235,13 @@ p.warning,
 .boards button[aria-pressed="true"] {
   box-shadow: inset 0 0 0 2.5px var(--score);
 }
+/* The line below the name says why, so that one stays easy to read. */
+.boards button:disabled {
+  background: none;
+}
+.boards button:disabled :is(.board-edge, strong) {
+  opacity: 0.45;
+}
 .boards strong {
   font-size: 0.9875rem;
 }
@@ -1510,11 +1517,12 @@ p.warning,
   overflow-wrap: anywhere;
 }
 
-/* Notices stand above the fold control, and in the export above its buttons. */
+/* Notices stand above the fold control. In the export they stand above its buttons, at the side of the options, where they cover nothing. */
 .frame[data-place="editor"] {
   --k-toast-bottom: calc(118px + env(safe-area-inset-bottom, 0px));
 }
 .export {
+  --k-toast-align: end;
   --k-toast-bottom: calc((100dvh - min(760px, 100dvh - 40px)) / 2 + 84px);
 }
 

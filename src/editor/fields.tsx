@@ -3,7 +3,7 @@ import { type CSSProperties, type ReactNode, useEffect, useId, useState } from "
 import type { Colour, Design, Role } from "@/box/design";
 import { colourOf } from "@/box/design";
 import { MeasureField } from "@/draw/measure-field";
-import { inUnit, length, type Unit, unitName } from "@/draw/numbers";
+import { inUnit, length, pulled, stepped, type Unit, unitName } from "@/draw/numbers";
 import { t } from "@/i18n";
 import { useLocale } from "@/use-locale";
 
@@ -68,13 +68,13 @@ export function Slider({ label, value, range, slide = range, step = 1, unit, suf
         style={{ "--done": `${at * 100}%` } as CSSProperties}
         onChange={(event) => {
           const next = low + (high - low) * (event.currentTarget.valueAsNumber / 1000) ** shape;
-          onChange(Math.min(high, Math.max(low, Math.round(next / step) * step)));
+          onChange(Math.min(high, Math.max(low, unit === "in" ? pulled(next, unit) : Math.round(next / step) * step)));
         }}
         onKeyDown={(event) => {
           const by = strides[event.key];
           if (!by) return;
           event.preventDefault();
-          onChange(Math.min(range[1], Math.max(range[0], value + by * step * (event.shiftKey ? 10 : 1))));
+          onChange(Math.min(range[1], Math.max(range[0], stepped(value, by * (event.shiftKey ? 10 : 1), unit, step))));
         }}
       />
     </div>

@@ -1,10 +1,16 @@
 // A blank is the flat piece of board that a box is folded from. It is made of
 // panels that hang on each other by creases. `pose(t)` says where every rigid
 // piece is when the box is folded so far: 0 is flat, 1 is closed.
+//
+// Board folds about its middle: the outer paper stretches, the inner one gives
+// way. So every piece stands for the middle layer of its board, which lies at
+// z = 0 before anything is folded. The print is half a thickness above it, the
+// bare side half a thickness below. Two walls whose creases are 60 mm apart
+// therefore measure 60 mm and one thickness from outside.
 import { add, apply, join, type Mat, move, radians, turnAbout, unit, type Vec } from "./matrix";
 import { boundsOf, clamp, type Point, type Rect, type Shape } from "./shapes";
 
-/** The finished size in millimetres, and how thick the board is. */
+/** The size of the closed box in millimetres, measured from outside, and how thick the board is. */
 export type Measures = { w: number; d: number; h: number; board: number };
 export type Measure = "w" | "d" | "h";
 
@@ -38,6 +44,8 @@ export type Ruler = {
 };
 
 export type Blank = {
+  /** How thick the board is. */
+  board: number;
   panels: readonly Panel[];
   facets: readonly Facet[];
   /** Pairs of panels that hold together along the edge they share. Everything else is cut apart. */
@@ -62,10 +70,13 @@ export const during = (t: number, from: number, to: number): number => smooth(cl
  * it slides in behind the wall instead of passing through it. How far is too
  * far depends on how long the tab is compared with the lid.
  */
-export const tuck = (lid: number, over: number): number => Math.min(lid * 2, 90 + Math.min(90 - lid, over));
+export const tuck = (lid: number, over: number): number => Math.min(lid * 2.6, 90 + Math.min(90 - lid, over));
 export const overbend = (tab: number, lid: number): number => (Math.asin(Math.min(0.9, tab / lid)) * 180) / Math.PI + 2;
 
-/** A point on the paper, in space, before anything is folded: y points up there. */
+/** What two parts that slide past each other keep between them. */
+export const air = (board: number): number => 0.2 + board * 0.1;
+
+/** A point in the middle of the board, in space, before anything is folded: y points up there. */
 export const flat = ([x, y]: Point): Vec => [x, -y, 0];
 
 export type Part = {
@@ -80,15 +91,13 @@ export type Part = {
   hinge?: readonly [Point, Point];
   /** Degrees at a moment, away from the printed side. */
   fold?: (t: number) => number;
-  /** How far it is pushed inwards once folded, so that it lies under its neighbour and not in it. */
-  sink?: number;
   /** For a part that hangs on nothing: how it turns from lying flat to standing as part of the box. */
   stand?: (t: number) => Mat;
   /** For parts that move in their own way: where they are, given the parts before them. */
   place?: (t: number, placed: (id: string) => Mat) => Mat;
 };
 
-type Rest = { also?: readonly (readonly [string, string])[]; around?: readonly string[]; steps: readonly Step[]; rulers: readonly Ruler[]; view: Blank["view"] };
+type Rest = { board: number; also?: readonly (readonly [string, string])[]; around?: readonly string[]; steps: readonly Step[]; rulers: readonly Ruler[]; view: Blank["view"] };
 
 /** The motion of one hinge. */
 function hinge([from, to]: readonly [Point, Point], outline: Shape): (degrees: number) => Mat {
@@ -106,7 +115,7 @@ function hinge([from, to]: readonly [Point, Point], outline: Shape): (degrees: n
 }
 
 /** Builds a blank from parts that hang on each other. A part comes after the one it hangs on. */
-export function assemble(parts: readonly Part[], { also = [], around, steps, rulers, view }: Rest): Blank {
+export function assemble(parts: readonly Part[], { board, also = [], around, steps, rulers, view }: Rest): Blank {
   const at = new Map(parts.map((part, index) => [part.id, index]));
   const indexOf = (id: string): number => {
     const index = at.get(id);
@@ -117,6 +126,7 @@ export function assemble(parts: readonly Part[], { also = [], around, steps, rul
   const centre = move(-(bounds.x + bounds.w / 2), bounds.y + bounds.h / 2, 0);
   const hinges = parts.map((part) => (part.hinge ? hinge(part.hinge, part.outline) : undefined));
   return {
+    board,
     panels: parts.map((part) => ({ id: part.id, name: part.name, outline: part.outline, holes: part.holes ?? [], kind: part.kind ?? "wall", face: part.face ?? boundsOf(part.outline) })),
     facets: parts.map((part, index) => ({ panel: index, outline: part.outline, holes: part.holes ?? [] })),
     joined: [...parts.flatMap((part, index) => (part.on ? [[indexOf(part.on), index] as const] : [])), ...also.map(([a, b]) => [indexOf(a), indexOf(b)] as const)],
@@ -126,9 +136,7 @@ export function assemble(parts: readonly Part[], { also = [], around, steps, rul
         const base = part.on ? out[indexOf(part.on)] : part.stand ? join(centre, part.stand(t)) : centre;
         const turn = hinges[index];
         const degrees = part.fold?.(t) ?? 0;
-        let mat = part.place ? part.place(t, (id) => out[indexOf(id)]) : turn && degrees ? join(base, turn(degrees)) : base;
-        if (part.sink) mat = join(mat, move(0, 0, -part.sink * Math.min(1, Math.abs(degrees) / 90)));
-        out.push(mat);
+        out.push(part.place ? part.place(t, (id) => out[indexOf(id)]) : turn && degrees ? join(base, turn(degrees)) : base);
       });
       return out;
     },
@@ -140,7 +148,8 @@ export function assemble(parts: readonly Part[], { also = [], around, steps, rul
   };
 }
 
-/** Every corner of every piece, in space. */
+/** Every corner of every piece on both sides of the board, in space. */
 export function corners(blank: Blank, pose: readonly Mat[]): Vec[] {
-  return blank.facets.flatMap((facet, index) => facet.outline.map((point) => apply(pose[index], flat(point))));
+  const half = blank.board / 2;
+  return blank.facets.flatMap((facet, index) => facet.outline.flatMap(([x, y]) => [apply(pose[index], [x, -y, half]), apply(pose[index], [x, -y, -half])]));
 }

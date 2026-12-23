@@ -1,16 +1,18 @@
 // What people do with this app, done by a browser: folding the page, drawing a
 // box, putting print on it, and taking the files away.
 import { readFileSync } from "node:fs";
+import { inflateSync } from "node:zlib";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { PDFDocument } from "pdf-lib";
+import { PDFDict, PDFDocument, PDFName, PDFNumber, PDFStream } from "pdf-lib";
 import { linesOf } from "../src/box/lines";
 import { nest } from "../src/box/nest";
-import { pagesOf } from "../src/box/pages";
-import { structureOf } from "../src/box/structures";
+import { joinsOf, pagesOf } from "../src/box/pages";
+import { boundsOf, contains, type Point } from "../src/box/shapes";
+import { fitted, structureOf } from "../src/box/structures";
 import { broken, cramped, inLongWords } from "./long-words";
 import { png } from "./samples";
-import { overflow, settle, shoot, sizes, watch } from "./site";
+import { covered, overflow, settle, shoot, sizes, watch } from "./site";
 
 /** The same box and the same sum as in the app, worked out by the engine alone. */
 function carton(size: { w: number; d: number; h: number }, quantity: number) {
@@ -50,6 +52,8 @@ test.describe("the page that folds", () => {
     const page = await context.newPage();
     await page.goto("/");
     await afterOpening(page);
+    // The board that folds never lies over a button, a link or a field.
+    expect(await covered(page)).toEqual([]);
     for (const [index, y] of [180, 380, 640].entries()) {
       await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
       await page.waitForTimeout(900);
@@ -224,6 +228,68 @@ test.describe("the workspace", () => {
     await inches.fill("2 1/2");
     await inches.press("Enter");
     await expect(inches).toHaveValue("2.5");
+    // The arrows go from mark to mark of the ruler: sixteen steps are one inch, and sixteen back are none.
+    for (let index = 0; index < 16; index += 1) await inches.press("ArrowUp");
+    await expect(inches).toHaveValue("3.5");
+    for (let index = 0; index < 16; index += 1) await inches.press("ArrowDown");
+    await expect(inches).toHaveValue("2.5");
+    // A hand that only trembles on the handle leaves the size as it is.
+    await page.getByRole("radio", { name: "mm", exact: true }).check();
+    const height = page.getByRole("textbox", { name: "Height in millimetres" });
+    await height.fill("88.4");
+    await height.press("Enter");
+    const steady = await page.locator('.ruler[data-side="right"] .ruler-grip').boundingBox();
+    if (!steady) throw new Error("The height has no handle.");
+    await page.mouse.move(steady.x + 7, steady.y + 7);
+    await page.mouse.down();
+    await page.mouse.move(steady.x + 7, steady.y + 9, { steps: 2 });
+    await page.mouse.up();
+    await expect(height).toHaveValue("88.4");
+  });
+
+  test("says so when a box cannot be built the way it was asked for", async ({ page }) => {
+    await page.setViewportSize(sizes.desktop);
+    const problems = watch(page);
+    const field = (name: string) => page.getByRole("textbox", { name: `${name} in millimetres` });
+    const notice = page.locator(".k-toast").last();
+    // The two round ends of this pillow box would meet in the middle of its width.
+    await openEditor(page, "/editor/?box=pillow&w=60&d=40&h=100&board=0.5");
+    const pillow = fitted("pillow", { w: 60, d: 40, h: 100, board: 0.5 });
+    await expect(notice).toContainText(`The box measures ${pillow.w} × 40 × 100 mm now.`);
+    await expect(notice).toContainText("The link asks for 60 × 40 × 100 mm, and that cannot be built.");
+    await expect(field("Width")).toHaveValue(String(pillow.w));
+    await page.waitForTimeout(500);
+    await shoot(page, "app-editor-refused");
+
+    // A size that somebody has typed, and a structure that needs more of it.
+    await openEditor(page);
+    await field("Width").fill("40");
+    await field("Width").press("Enter");
+    await page.getByRole("button", { name: /^Structure:/ }).click();
+    await page.getByRole("dialog", { name: /^Structure:/ }).getByRole("button", { name: /^Mailer/ }).click();
+    await expect(notice).toContainText("This structure cannot be built in 40 × 34 × 88 mm.");
+    const size = await Promise.all(["Width", "Depth", "Height"].map((name) => field(name).inputValue()));
+    expect(Number(size[0])).toBeGreaterThan(40);
+    await expect(notice).toContainText(`The box measures ${size.join(" × ")} mm now.`);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(field("Width")).toHaveValue("40");
+
+    // The smallest box. Board that is too thick for it cannot be chosen, and none that can be changes its size.
+    await openEditor(page, "/editor/?box=carton&w=15&d=15&h=15");
+    await tab(page, "Board").click();
+    const corrugated = page.getByRole("button", { name: /^Corrugated/ });
+    await expect(corrugated).toBeDisabled();
+    await expect(corrugated).toContainText("Too thick for this size");
+    await expect(page.getByText(/^A box of this size takes board of up to [\d.]+ mm\.$/)).toBeVisible();
+    await page.locator(".boards button:enabled").last().click();
+    const thickness = page.getByRole("textbox", { name: "Thickness" });
+    await thickness.fill("5");
+    await thickness.press("Enter");
+    await page.waitForTimeout(700);
+    await shoot(page, "app-editor-smallest");
+    for (const name of ["Width", "Depth", "Height"]) await expect(field(name)).toHaveValue("15");
+    expect(await flaws(page, ".inspector")).toEqual([]);
+    expect(problems).toEqual([]);
   });
 
   test("changes the box into every other structure", async ({ page }) => {
@@ -311,10 +377,15 @@ test.describe("the workspace", () => {
     await tab(page, "Board").click();
     await page.getByRole("button", { name: /^Corrugated/ }).click();
     await expect(page.getByRole("textbox", { name: "Thickness" })).toHaveValue("3");
-    await expect(page.getByText("56 × 25 × 76 mm")).toBeVisible();
+    // Two walls of 3 mm, two walls and a tab with 0.5 mm of air, and two covers at both ends.
+    await expect(page.getByText("56 × 24.5 × 76 mm")).toBeVisible();
     await page.waitForTimeout(900);
     await shoot(page, "app-editor-board");
     expect(await flaws(page, ".inspector")).toEqual([]);
+    // Over a tray of 200 × 150 × 50 mm in 2 mm board the lid stands out by its walls and the air, and by its top.
+    await openEditor(page, "/editor/?box=tray&w=200&d=150&h=50&board=2");
+    await tab(page, "Board").click();
+    await expect(page.locator(".facts > div").filter({ hasText: "Outside, with the lid on" })).toContainText("205.4 × 159.4 × 52 mm");
   });
 
   test("works out sheets, waste and the way of the knife", async ({ page }) => {
@@ -524,6 +595,94 @@ test.describe("files", () => {
     expect([picture.bytes.readUInt32BE(16), picture.bytes.readUInt32BE(20)]).toEqual([2000, 2000]);
     expect(picture.bytes.length).toBeGreaterThan(60_000);
     expect(problems).toEqual([]);
+  });
+
+  test("print past the cut, and nowhere else", async ({ page }) => {
+    await page.setViewportSize(sizes.desktop);
+    await openEditor(page);
+    // A red picture, larger than the lid it lies on.
+    await panel(page, "Lid").click();
+    await page.locator('input[type="file"]').setInputFiles(png(60, 60, () => [255, 0, 0, 255]));
+    await expect(hold(page, "picture on Lid")).toHaveCount(1);
+    const wide = page.getByRole("textbox", { name: "Width", exact: true });
+    await wide.fill("150");
+    await wide.press("Enter");
+    await page.waitForTimeout(700);
+    await shoot(page, "app-editor-bleed");
+    const { blank } = carton({ w: 62, d: 34, h: 88 }, 1);
+    const lid = boundsOf(blank.panels.find(({ id }) => id === "lid")?.outline ?? []);
+    const level = lid.y + lid.h * 0.4;
+    /** On the lid, one millimetre past its two cuts, and then on its neighbours: the back below the crease, and the small flap beside it. */
+    const spots: Record<string, Point> = { lid: [lid.x + 1, level], left: [lid.x - 1, level], right: [lid.x + lid.w + 1, level], back: [lid.x + lid.w / 2, lid.y + lid.h + 1], flap: [lid.x - 3, level] };
+    const under = (spot: Point) => blank.panels.find(({ outline }) => contains(outline, spot))?.id;
+    expect(Object.values(spots).map(under)).toEqual(["lid", undefined, undefined, "back", "top-right"]);
+    const inks = async (inkAt: (spot: Point) => Promise<number[]> | number[]) => {
+      const found: string[] = [];
+      for (const spot of Object.values(spots)) {
+        const [red, green, blue] = await inkAt(spot);
+        found.push(red > 250 && green < 5 && blue < 5 ? "red" : red > green + 20 && green > blue + 20 ? "brown" : `${red} ${green} ${blue}`);
+      }
+      return found;
+    };
+    const wanted = ["red", "red", "red", "brown", "brown"];
+
+    await page.getByRole("button", { name: "Other files and options" }).click();
+    const dialog = page.getByRole("dialog", { name: "Take it with you" });
+    await dialog.getByRole("radio", { name: /^SVG/ }).check();
+    const svg = await saved(page, () => dialog.getByRole("button", { name: "Download SVG" }).click());
+    // The browser draws the file itself, ten pixels to the millimetre.
+    const inSvg = ([x, y]: Point) =>
+      page.evaluate(
+        async ([text, across, down]) => {
+          const image = new Image();
+          image.src = URL.createObjectURL(new Blob([text], { type: "image/svg+xml" }));
+          await image.decode();
+          const [left, top, width, height] = new DOMParser().parseFromString(text, "image/svg+xml").documentElement.getAttribute("viewBox")?.split(" ").map(Number) ?? [];
+          const canvas = document.createElement("canvas");
+          [canvas.width, canvas.height] = [Math.round(width * 10), Math.round(height * 10)];
+          const context = canvas.getContext("2d");
+          context?.drawImage(image, 0, 0, canvas.width, canvas.height);
+          return [...(context?.getImageData(Math.round((across - left) * 10), Math.round((down - top) * 10), 1, 1).data ?? [])];
+        },
+        [svg.bytes.toString(), x, y] as const,
+      );
+    expect(await inks(inSvg)).toEqual(wanted);
+
+    await dialog.getByRole("radio", { name: /^PDF/ }).check();
+    const pdf = await PDFDocument.load((await saved(page, () => dialog.getByRole("button", { name: "Download PDF" }).click())).bytes);
+    const { pages } = pagesOf(blank, "letter", 2);
+    // The print is the largest picture on a page, with 300 dots per inch.
+    const inPdf = ([x, y]: Point) => {
+      const index = pages.findIndex(({ part }) => x > part.x && x < part.x + part.w && y > part.y && y < part.y + part.h);
+      const pictures = (pdf.getPage(index).node.Resources()?.lookup(PDFName.of("XObject"), PDFDict).values() ?? []).map((one) => {
+        const stream = pdf.context.lookup(one, PDFStream);
+        const [width, height] = ["Width", "Height"].map((name) => stream.dict.lookup(PDFName.of(name), PDFNumber).asNumber());
+        return { width, height, stream };
+      });
+      const [{ width, stream }] = pictures.sort((a, b) => b.width * b.height - a.width * a.height);
+      const [across, down] = [x - pages[index].part.x, y - pages[index].part.y].map((long) => Math.floor((long * 300) / 25.4));
+      const place = 3 * (down * width + across);
+      return [...inflateSync(stream.getContents()).subarray(place, place + 3)];
+    };
+    expect(await inks(inPdf)).toEqual(wanted);
+  });
+
+  test("show how the pages of a large box go together", async ({ page }) => {
+    await page.setViewportSize(sizes.desktop);
+    await openEditor(page, "/editor/?box=mailer&w=210&d=140&h=50&board=1.5");
+    await page.getByRole("button", { name: "Other files and options" }).click();
+    const dialog = page.getByRole("dialog", { name: "Take it with you" });
+    const all = pagesOf(structureOf("mailer").build({ w: 210, d: 140, h: 50, board: 1.5 }), "letter", 2);
+    expect(all.pages.length).toBeGreaterThan(2);
+    const picture = dialog.getByRole("img", { name: "The pattern on its pages" });
+    await expect(picture.locator(".page-paper")).toHaveCount(all.pages.length);
+    // Every page has the lines and marks that the file will have.
+    const marks = await picture.locator(".page-mark").evaluateAll((list) => list.map((one) => (one.getAttribute("d")?.match(/M/g) ?? []).length));
+    expect(marks).toEqual(all.pages.map((one) => joinsOf(all, one).marks.length));
+    await page.waitForTimeout(400);
+    await shoot(page, "app-export-pages");
+    const pdf = await PDFDocument.load((await saved(page, () => dialog.getByRole("button", { name: "Download PDF" }).click())).bytes);
+    expect(pdf.getPageCount()).toBe(all.pages.length + 1);
   });
 
   test("go out as a FoldLab file and come back whole", async ({ page }) => {

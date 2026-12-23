@@ -131,7 +131,10 @@
 .ruler-number {
   display: none;
 }
-/* On a short line the number makes way for the handle at its end. */
+/* On a short line the number makes way for the handle at its end, and stays free of what can be caught around it. */
+.ruler > .measure-field {
+  z-index: 2;
+}
 .ruler:is([data-side="top"], [data-side="bottom"]) > :is(.measure-field, .ruler-number) {
   translate: min(0px, 50cqw - 10px - 50%) 0;
 }
@@ -307,9 +310,16 @@
 .page-paper {
   fill: #ffffff;
 }
-:is(.page-cut, .page-crease, .page-join, .page-frame, .page-ruler) {
+:is(.page-cut, .page-crease, .page-glue, .page-join, .page-frame, .page-ruler) {
   fill: none;
   vector-effect: non-scaling-stroke;
+}
+.page-glue {
+  stroke: #8caedd;
+  stroke-width: 0.8;
+}
+.page-mark {
+  fill: #2b1a0f;
 }
 .page-cut {
   stroke: #c81e1e;

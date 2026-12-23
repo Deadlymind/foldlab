@@ -450,6 +450,12 @@ html:not(.dark) .only-dark,
   text-decoration: underline dashed 2px #94bdf8;
   text-underline-offset: 0.3em;
 }
+/* The change to the other design is no page of this one: it hangs below a crease. */
+.page-menu .ld-design-row {
+  margin: 10px 34px 0;
+  padding: 20px 0 12px;
+  border-block-start: 1px dashed color-mix(in srgb, currentColor 45%, transparent);
+}
 .page-menu :focus-visible {
   outline-color: #94bdf8;
   outline-offset: -6px;
@@ -485,6 +491,10 @@ html:not(.dark) .only-dark,
   }
   .page-menu-button {
     display: inline-grid;
+  }
+  /* On a small screen it stands in the menu, below the pages. */
+  .top-tools .ld-design {
+    display: none;
   }
   .brand {
     font-size: 1.5rem;

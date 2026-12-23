@@ -58,7 +58,7 @@ export function FilesSection({ design, blank, print, link }: { design: Design; b
     try {
       const files = await import("@/output/files");
       const options = { ...plainOptions, paper };
-      const blob = format === "pdf" ? await files.pdfOf(design, options) : format === "svg" ? await files.svgOf(design, options) : format === "dxf" ? files.dxfOf(design) : await files.pictureOf(design, 1, { yaw: 0, pitch: 0, zoom: 1, x: 0, y: 0 });
+      const blob = format === "pdf" ? await files.pdfOf(design, options, "mm") : format === "svg" ? await files.svgOf(design, options) : format === "dxf" ? files.dxfOf(design) : await files.pictureOf(design, 1, { yaw: 0, pitch: 0, zoom: 1, x: 0, y: 0 });
       save(blob, fileName(titleOf(design), format));
     } catch (error) {
       toast.error(t("The file could not be made."), { description: reasonOf(error) });
@@ -69,7 +69,7 @@ export function FilesSection({ design, blank, print, link }: { design: Design; b
   const rows: { format: Format; says: string }[] = [
     { format: "pdf", says: plural(count, "Actual size on {count} page of {paper}, and one that shows how to fold it", "Actual size on {count} pages of {paper}, and one that shows how to fold it", { paper: t(papers[paper].name) }) },
     { format: "svg", says: t("Print, crease and cut lines as layers, for drawing programs") },
-    { format: "dxf", says: t("Cut and crease lines only, for cutting machines") },
+    { format: "dxf", says: t("For cutting machines, one box, cuts and creases apart") },
     { format: "png", says: t("The closed box as a picture, for the shop window") },
   ];
   const layers = [
@@ -82,7 +82,7 @@ export function FilesSection({ design, blank, print, link }: { design: Design; b
     <section className="files on-kraft" aria-labelledby="files-title">
       <h2 id="files-title">Print it at home or send it to the cutter</h2>
       <div className="files-pages">
-        <PagePicture blank={blank} print={print} stock={design.stock} paper={paper} bleed={plainOptions.bleed} name="page" />
+        <PagePicture blank={blank} print={print} stock={design.stock} paper={paper} bleed={plainOptions.bleed} marks={plainOptions.marks} unit="mm" name="page" />
       </div>
       <div className="files-layers">
         <LayerPicture blank={blank} print={print} stock={design.stock} />

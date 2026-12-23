@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { checksOf } from "@/box/checks";
-import { type Area, bare, type Design, mostItems, motif, type PictureItem, readDesign, text } from "@/box/design";
+import { type Area, bare, boardOf, boards, type Design, mostItems, motif, type PictureItem, readDesign, text } from "@/box/design";
 import { back, itemAt, panelAt, shareOn } from "@/box/hits";
 import { layersOf, surfacesOf, through } from "@/box/print";
 import { type Say, starter } from "@/box/starter";
-import { structureOf, structures } from "@/box/structures";
+import { structureOf, structures, thickest, thickestFor } from "@/box/structures";
 import { estimate } from "@/box/type";
-import { across, add, areaOf, carry, clear, copyTo, duplicate, fill, itemOf, measured, onBoard, patch, remove, reorder, restructured } from "./changes";
+import { askedIn, linkTo } from "./address";
+import { across, add, areaOf, carry, clear, copyTo, duplicate, fill, hadToGiveWay, itemOf, measured, onBoard, patch, remove, reorder, restructured, thicker } from "./changes";
 
 /** Everything written on one panel: "Spare time, About 30 minutes". */
 const wordsOn = (area: Area): string => area.items.flatMap((item) => (item.kind === "text" ? [item.text.replace(/\s+/g, " ")] : [])).join(", ");
@@ -142,6 +143,79 @@ describe("another structure", () => {
           }
         }
       }
+    }
+  });
+});
+
+describe("another board", () => {
+  const small: Design = { ...bare, w: 15, d: 15, h: 15 };
+  it("never changes the size of the box", () => {
+    // Six thicknesses are the least a wall can measure, so 15 mm take 2.5 mm of board.
+    const thick = thicker(small, 5);
+    expect(thick).toMatchObject({ w: 15, d: 15, h: 15, board: 2.5 });
+    expect(thicker(thick, 0.5)).toEqual(small);
+    expect(onBoard(small, boards[5])).toMatchObject({ w: 15, d: 15, h: 15, board: 2.5 });
+    expect(thicker({ ...bare }, 5)).toMatchObject({ w: 62, d: 34, h: 88, board: 5 });
+  });
+  it("is limited by the size, for every structure", () => {
+    for (const { id, sample } of structures) {
+      const box = { ...sample, board: 0.4 };
+      const limit = thickestFor(id, box);
+      expect(limit, id).toBeGreaterThanOrEqual(3);
+      expect(limit, id).toBeLessThanOrEqual(thickest);
+      // At the limit the box still has the size that was asked for. A hair above it, something would have to give way.
+      const range = (board: number) => (["w", "d", "h"] as const).every((measure) => structureOf(id).range(measure, { ...box, board })[0] <= box[measure]);
+      expect(range(limit), id).toBe(true);
+      if (limit < thickest) expect(range(limit + 0.02), id).toBe(false);
+    }
+  });
+  it("weighs what board of its thickness weighs", () => {
+    const at = (board: number) => thicker(bare, board).weight;
+    // The boards of the list lie on the line, so that moving to their thickness gives the board itself.
+    for (const board of boards) expect(boardOf(thicker(bare, board.board))?.id).toBe(board.id);
+    // Corrugated board of 5 mm: 100 g/m² more for every 1.5 mm.
+    expect(at(5)).toBe(653);
+    expect(at(0.2)).toBe(160);
+    expect(at(0.75)).toBe(485);
+  });
+  it("comes back to its weight however long it is pulled to and fro", () => {
+    for (const weight of [350, 411]) {
+      let design: Design = { ...bare, weight };
+      for (let step = 1; step <= 90; step += 1) design = thicker(design, 0.5 + step * 0.05);
+      for (let step = 89; step >= 0; step -= 1) design = thicker(design, 0.5 + step * 0.05);
+      expect(design.board).toBe(0.5);
+      expect(Math.abs(design.weight - weight)).toBeLessThan(0.5);
+    }
+    // A board that is heavier than usual stays so by the same share.
+    expect(thicker({ ...bare, weight: 700 }, 1).weight).toBe(1240);
+  });
+});
+
+describe("a size that has to give way", () => {
+  it("is told when another structure cannot have it", () => {
+    const own = measured(bare, "w", 40);
+    expect(hadToGiveWay(own, restructured(own, "sleeve", say))).toBe(false);
+    // The two sides of a mailer roll over the whole width, so 88 mm of height need more than that.
+    const mailer = restructured(own, "mailer", say);
+    expect(mailer.w).toBeGreaterThan(88);
+    expect(hadToGiveWay(own, mailer)).toBe(true);
+    // The sample changes to the sample of the other structure. Nobody asked for its size.
+    expect(hadToGiveWay(bare, restructured(bare, "mailer", say))).toBe(false);
+  });
+  it("is told when a link asks for it", () => {
+    const wide = askedIn("?box=pillow&w=60&d=40&h=100&board=0.5");
+    expect(wide?.refused).toEqual([60, 40, 100]);
+    expect(wide?.make(say)).toMatchObject({ structure: "pillow", d: 40, h: 100, w: 106 });
+    expect(askedIn("?box=mailer")?.refused).toBeUndefined();
+    expect(askedIn("?box=tent")).toBeUndefined();
+  });
+  it("never happens to a link that the app has made", () => {
+    for (const { id } of structures) {
+      const design = measured(measured(starter(say, id), "w", 25.4 * 7.0625), "h", 25.4 * 5.4375);
+      const asked = askedIn(new URL(linkTo(design, "https://example.com")).search);
+      expect(asked?.refused).toBeUndefined();
+      const { w, d, h, board } = design;
+      expect(asked?.make(say)).toMatchObject({ structure: id, w, d, h, board });
     }
   });
 });

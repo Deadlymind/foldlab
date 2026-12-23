@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setDictionary } from "@/i18n";
-import { count, inUnit, length, readLength, readNumber, sizeText, unitName } from "./numbers";
+import { count, inUnit, length, pulled, readLength, readNumber, sizeText, stepped, unitName } from "./numbers";
 
 afterEach(() => setDictionary("en", {}));
 const side = [15, 600] as const;
@@ -31,6 +31,32 @@ describe("numbers that are shown", () => {
     setDictionary("ar", { "{size} mm": "{size} مم" });
     expect(sizeText([62, 88])).toBe("\u2068" + "62\u00a0×\u00a088\u00a0مم" + "\u2069");
     expect(readLength("62 مم", "mm", side)).toBe(62);
+  });
+});
+
+describe("numbers that are stepped and pulled", () => {
+  it("add up in inches: sixteen steps are one inch, up and down", () => {
+    let size = 25.4;
+    for (let step = 0; step < 16; step += 1) size = stepped(size, 1, "in");
+    expect(size).toBe(50.8);
+    for (let step = 0; step < 160; step += 1) size = stepped(size, 1, "in");
+    expect(size).toBe(304.8);
+    for (let step = 0; step < 176; step += 1) size = stepped(size, -1, "in");
+    expect(size).toBe(25.4);
+    expect(stepped(25.4, 10, "in")).toBe(41.275);
+  });
+  it("go to the next mark of the ruler from anywhere", () => {
+    // 62.6 mm are 2.465 in: between 2 7/16 and 2 1/2.
+    expect([stepped(62.6, 1, "in"), stepped(62.6, -1, "in")]).toEqual([63.5, 61.9125]);
+    // A length that was cut to a tenth of a millimetre does not stay where it is.
+    expect(stepped(1000.1, 1, "in")).toBe(1001.7125);
+  });
+  it("go by whole steps in millimetres", () => {
+    expect([stepped(62.5, 1, "mm"), stepped(0.35, 1, "mm", 0.05), stepped(120, -10, undefined, 10)]).toEqual([63.5, 0.4, 20]);
+  });
+  it("end on a mark of the ruler when a hand pulls", () => {
+    expect([pulled(62.4, "mm"), pulled(62.5001, "mm")]).toEqual([62, 63]);
+    expect(pulled(63, "in")).toBe(63.5);
   });
 });
 

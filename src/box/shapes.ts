@@ -30,6 +30,8 @@ function winding(shape: Shape): number {
   }
   return sum;
 }
+/** Whether the points go round clockwise, as one sees it on paper. */
+export const turnsRight = (shape: Shape): boolean => winding(shape) > 0;
 export const areaOf = (shape: Shape, holes: readonly Shape[] = []): number => Math.abs(winding(shape)) / 2 - holes.reduce((sum, hole) => sum + Math.abs(winding(hole)) / 2, 0);
 
 export const rectangle = (x: number, y: number, w: number, h: number): Point[] => [
@@ -56,9 +58,12 @@ const stepsFor = (radius: number, angle: number): number => Math.max(2, Math.cei
 /** A shape with some corners rounded. `radii` has one entry per corner; 0 keeps it sharp. */
 export function rounded(shape: Shape, radii: readonly number[]): Point[] {
   const out: Point[] = [];
+  /** Two roundings share the edge between them, so neither may take more than its part. Next to a sharp corner there is nobody to share with. */
+  const part = (neighbour: number): number => ((radii[neighbour] ?? 0) > 0 ? 0.49 : 0.98);
   shape.forEach((corner, index) => {
-    const before = shape[(index + shape.length - 1) % shape.length];
-    const after = shape[(index + 1) % shape.length];
+    const [last, next] = [(index + shape.length - 1) % shape.length, (index + 1) % shape.length];
+    const before = shape[last];
+    const after = shape[next];
     const wanted = radii[index] ?? 0;
     const toBefore = distance(corner, before);
     const toAfter = distance(corner, after);
@@ -69,8 +74,7 @@ export function rounded(shape: Shape, radii: readonly number[]): Point[] {
       out.push(corner);
       return;
     }
-    // Neighbouring roundings share an edge, so neither may take more than its part of it.
-    const reach = Math.min(wanted / Math.tan(angle / 2), toBefore * 0.49, toAfter * 0.49);
+    const reach = Math.min(wanted / Math.tan(angle / 2), toBefore * part(last), toAfter * part(next));
     const radius = reach * Math.tan(angle / 2);
     const middle = unitOf([a[0] + b[0], a[1] + b[1]]);
     const far = radius / Math.sin(angle / 2);
@@ -92,11 +96,39 @@ const unitOf = ([x, y]: Point): Point => {
   return [x / length, y / length];
 };
 
+/** How far a point is from the edge of a shape. */
+export const toEdge = (shape: Shape, [x, y]: Point): number =>
+  shape.reduce((least, a, index) => {
+    const b = shape[(index + 1) % shape.length];
+    const long = distance(a, b) || 1;
+    const share = clamp(((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / long ** 2, 0, 1);
+    return Math.min(least, distance([x, y], [a[0] + share * (b[0] - a[0]), a[1] + share * (b[1] - a[1])]));
+  }, Number.POSITIVE_INFINITY);
+
+/** Slanted lines across a shape, from edge to edge. Seen along x + y they lie `step` apart. */
+export function hatches(outline: Shape, step: number): (readonly [Point, Point])[] {
+  const sums = outline.map(([x, y]) => x + y);
+  const low = Math.min(...sums);
+  const count = Math.max(0, Math.ceil((Math.max(...sums) - low) / step - 0.5));
+  return Array.from({ length: count }, (_, index) => low + (index + 0.5) * step).flatMap((sum) => {
+    const hits = outline
+      .flatMap(([x1, y1], index): Point[] => {
+        const [x2, y2] = outline[(index + 1) % outline.length];
+        const [a, b] = [x1 + y1 - sum, x2 + y2 - sum];
+        return a > 0 === b > 0 ? [] : [[x1 + ((x2 - x1) * a) / (a - b), y1 + ((y2 - y1) * a) / (a - b)]];
+      })
+      .sort((a, b) => a[0] - b[0]);
+    return Array.from({ length: Math.floor(hits.length / 2) }, (_, index) => [hits[2 * index], hits[2 * index + 1]] as const);
+  });
+}
+
 export const mirrored = (shape: Shape, axisX: number): Point[] => shape.map(([x, y]): Point => [2 * axisX - x, y]).reverse();
 export const flipped = (shape: Shape, axisY: number): Point[] => shape.map(([x, y]): Point => [x, 2 * axisY - y]).reverse();
 export const shifted = (shape: Shape, dx: number, dy: number): Point[] => shape.map(([x, y]): Point => [x + dx, y + dy]);
 
 const side = (a: Point, b: Point, c: Point): number => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+/** Up to this, in square millimetres, three points lie on one line. Rounding leaves about a thousandth of it. */
+const level = 1e-9;
 
 /**
  * Cuts a shape into triangles, three points each. Holes are joined to the
@@ -132,34 +164,31 @@ export function triangles(outline: Shape, holes: readonly Shape[] = []): Point[]
   const left = ring.map((_, index) => index);
   let guard = left.length * left.length + 10;
   while (left.length > 3 && guard > 0) {
-    let clipped = false;
+    let ear = -1;
+    // Three points on one line add no triangle. The one in the middle goes only when nothing else is left to clip, so that it becomes a corner of the triangles around it.
+    let idle = -1;
     for (let at = 0; at < left.length; at += 1) {
       guard -= 1;
       const a = ring[left[(at + left.length - 1) % left.length]];
       const b = ring[left[at]];
       const c = ring[left[(at + 1) % left.length]];
       const turnOf = side(a, b, c);
-      if (turnOf <= 1e-12) {
-        // Three points on one line add no triangle.
-        if (Math.abs(turnOf) <= 1e-12 && (distance(a, b) < 1e-9 || distance(b, c) < 1e-9 || contained(a, b, c))) {
-          left.splice(at, 1);
-          clipped = true;
-          break;
-        }
+      if (turnOf <= level) {
+        if (idle < 0 && turnOf >= -level && (distance(a, b) < 1e-9 || distance(b, c) < 1e-9 || contained(a, b, c))) idle = at;
         continue;
       }
       const busy = left.some((one) => {
         const p = ring[one];
         if (p === a || p === b || p === c || same(p, a) || same(p, b) || same(p, c)) return false;
-        return side(a, b, p) >= 0 && side(b, c, p) >= 0 && side(c, a, p) >= 0;
+        return side(a, b, p) >= -level && side(b, c, p) >= -level && side(c, a, p) >= -level;
       });
       if (busy) continue;
       out.push(a, b, c);
-      left.splice(at, 1);
-      clipped = true;
+      ear = at;
       break;
     }
-    if (!clipped) break;
+    if (ear < 0 && idle < 0) break;
+    left.splice(ear < 0 ? idle : ear, 1);
   }
   if (left.length === 3) out.push(ring[left[0]], ring[left[1]], ring[left[2]]);
   return out;

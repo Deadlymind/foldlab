@@ -192,6 +192,10 @@ html[dir="rtl"] :is(.hero-fold, .hero-words, .hero-inside, .hero-steps) {
     background: var(--ground) url("/board.svg");
     border-bottom: 1.5px dashed var(--score);
   }
+  /* Whoever goes from one control to the next with the keys finds it below the board, not behind it. */
+  :is(.hero-fold, .hero-words) :is(a, button, label, input) {
+    scroll-margin-top: calc(var(--mm) * var(--h) + 34px);
+  }
   .hero-canvas {
     inset: 0;
   }
@@ -270,6 +274,9 @@ html[dir="rtl"] :is(.hero-fold, .hero-words, .hero-inside, .hero-steps) {
     padding: 6px 0 18px var(--side);
     border: 0;
     background: none;
+  }
+  :is(.hero-fold, .hero-words) :is(a, button, label, input) {
+    scroll-margin-top: 0;
   }
   .hero-canvas {
     inset-inline: 0 -60px;

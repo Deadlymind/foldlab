@@ -3,7 +3,7 @@ import { type CSSProperties, type KeyboardEvent, useId, useState } from "react";
 import { clamp } from "@/box/shapes";
 import { t } from "@/i18n";
 import { useLocale } from "@/use-locale";
-import { count, inUnit, length, readLength, readNumber, type Unit, unitName } from "./numbers";
+import { count, inUnit, length, readLength, readNumber, stepped, type Unit, unitName } from "./numbers";
 
 type Props = {
   /** What is measured, already in the language of the reader. */
@@ -29,7 +29,7 @@ export function MeasureField({ label, value, range, unit, step = 1, onChange, su
   const [draft, setDraft] = useState<string>();
   const hint = useId();
   const [low, high] = range;
-  const digits = unit === "in" ? 3 : step < 0.1 ? 2 : 1;
+  const digits = unit === "in" ? 3 : step < 0.1 ? 2 : step >= 10 ? 0 : 1;
   const show = (one: number) => (unit ? inUnit(one, unit, digits) : length(one, digits));
   const read = (text: string) => (unit ? readLength(text, unit, range) : readNumber(text, range, suffix));
   const fits = (one: number | undefined): one is number => one !== undefined && one >= low - 1e-6 && one <= high + 1e-6;
@@ -43,8 +43,8 @@ export function MeasureField({ label, value, range, unit, step = 1, onChange, su
     if (event.key === "Enter") finish();
     else if (event.key === "Escape") setDraft(undefined);
     else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-      const by = step * (unit === "in" ? 25.4 / 16 : 1) * (event.shiftKey ? 10 : 1);
-      onChange(clamp((fits(typed) ? typed : value) + (event.key === "ArrowUp" ? by : -by), low, high));
+      const by = (event.key === "ArrowUp" ? 1 : -1) * (event.shiftKey ? 10 : 1);
+      onChange(clamp(stepped(fits(typed) ? typed : value, by, unit, step), low, high));
       setDraft(undefined);
     } else return;
     event.preventDefault();

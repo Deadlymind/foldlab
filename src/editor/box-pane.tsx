@@ -132,12 +132,12 @@ export function BoxPane({ stand }: { stand: RefObject<Stand> }) {
     return () => watch.disconnect();
   }, [stage, show]);
 
-  const { stock, inside, board } = design;
+  const { stock, inside } = design;
   useEffect(() => {
     if (!stage) return;
-    stage.setBlank(blank, { stock, inside, board, fibre: { x: 0, y: 0, size: 80, strength: fibresIn(stock) } });
+    stage.setBlank(blank, { stock, inside, fibre: { x: 0, y: 0, size: 80, strength: fibresIn(stock) } });
     show();
-  }, [stage, blank, stock, inside, board, show]);
+  }, [stage, blank, stock, inside, show]);
   const bare = useMemo(() => (shown.print ? print : { ...print, layers: [], grounds: [] }), [print, shown.print]);
   refine.current = usePrintOn(
     stage,

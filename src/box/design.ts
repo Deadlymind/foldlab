@@ -49,6 +49,23 @@ export const boards = [
 ] as const;
 export const boardOf = (design: Pick<Design, "board" | "weight">) => boards.find((one) => one.board === design.board && one.weight === design.weight);
 
+/** From here on, board of this thickness is corrugated: two papers with a wave between them. */
+export const corrugated = 1.3;
+/**
+ * What board of a thickness usually weighs, in grams per square metre, with the
+ * boards above as fixed points. Solid board weighs more the thicker it is.
+ * Corrugated board is mostly air: the papers stay the same, only the wave grows.
+ */
+export function usualWeight(board: number): number {
+  const wavy = board >= corrugated;
+  const known: readonly { board: number; weight: number }[] = [...(wavy ? [] : [{ board: 0, weight: 0 }]), ...boards.filter((one) => one.board >= corrugated === wavy)];
+  // Between two boards that are known, or further on in the same direction.
+  const next = known.findIndex((one) => one.board >= board);
+  const to = Math.max(1, next < 0 ? known.length - 1 : next);
+  const [low, high] = [known[to - 1], known[to]];
+  return Math.round(low.weight + ((board - low.board) * (high.weight - low.weight)) / (high.board - low.board));
+}
+
 export const palettes = [
   { name: "Kraft", stock: "#cfa173", ink: "#2b1a0f", accent: "#ffffff" },
   { name: "White", stock: "#ffffff", ink: "#1c1c1c", accent: "#c81e1e" },

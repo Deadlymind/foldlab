@@ -1,9 +1,9 @@
 // Everything that can be done to a box, as functions from one design to the next.
 import type { Blank, Measure } from "@/box/blank";
-import { type Area, type Colour, type Design, type Item, mostItems, newId } from "@/box/design";
+import { type Area, type Colour, type Design, type Item, mostItems, newId, usualWeight } from "@/box/design";
 import { type Surface, unitOf } from "@/box/print";
 import { type Say, starter } from "@/box/starter";
-import { fitted, type StructureId, structureOf } from "@/box/structures";
+import { fitted, type StructureId, structureOf, thickestFor } from "@/box/structures";
 
 const nothing: Area = { items: [] };
 
@@ -84,10 +84,22 @@ export function across(surfaces: readonly Surface[], id: string): Surface | unde
 }
 
 export const measured = (design: Design, measure: Measure, value: number): Design => ({ ...design, ...fitted(design.structure, { w: design.w, d: design.d, h: design.h, board: design.board, [measure]: value }) });
-export const onBoard = (design: Design, { board, weight, inside }: Pick<Design, "board" | "weight" | "inside">): Design => ({ ...design, ...fitted(design.structure, { w: design.w, d: design.d, h: design.h, board }), weight, inside });
+/** Another board. The box keeps its size, so board that is too thick for it is taken no thicker than it can be. */
+export const onBoard = (design: Design, { board, weight, inside }: Pick<Design, "board" | "weight" | "inside">): Design => ({ ...design, board: Math.min(board, thickestFor(design.structure, design)), weight, inside });
+/** The same board thicker or thinner. Its weight goes along the way it usually does for board of that thickness. */
+export function thicker(design: Design, thickness: number): Design {
+  const { board, inside } = onBoard(design, { ...design, board: Math.round(thickness * 100) / 100 });
+  const usual = usualWeight(design.board);
+  const weight = design.weight === usual ? usualWeight(board) : Math.round((design.weight * usualWeight(board) * 100) / usual) / 100;
+  return { ...design, board, inside, weight: Math.min(3000, Math.max(40, weight)) };
+}
 export const inColours = (design: Design, { stock, ink, accent }: Pick<Design, "stock" | "ink" | "accent">): Design => ({ ...design, stock, ink, accent });
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+/** Nobody has set its measures yet. */
+const isSampleSize = ({ structure, w, d, h }: Design): boolean => same([w, d, h], [structureOf(structure).sample.w, structureOf(structure).sample.d, structureOf(structure).sample.h]);
+/** Whether measures that somebody has set had to give way, because the new structure cannot be built in them. */
+export const hadToGiveWay = (before: Design, after: Design): boolean => !isSampleSize(before) && !same([before.w, before.d, before.h], [after.w, after.d, after.h]);
 /**
  * The same box in another structure. What has not been changed yet is exchanged
  * for the sample of the new one; own print and own measures come along. The
@@ -99,8 +111,7 @@ export function restructured(design: Design, id: StructureId, say: Say): Design 
   const before = structureOf(design.structure);
   const after = structureOf(id);
   const { w, d, h, board } = design;
-  const plain = w === before.sample.w && d === before.sample.d && h === before.sample.h;
-  const size = fitted(id, plain ? { ...after.sample, board } : { w, d, h, board });
+  const size = fitted(id, isSampleSize(design) ? { ...after.sample, board } : { w, d, h, board });
   let areas = design.areas;
   if (same(areas, starter(say, before.id).areas)) areas = starter(say, id).areas;
   else if (before.main !== after.main) areas = { ...areas, [after.main]: areaOf(design, before.main), [before.main]: areaOf(design, after.main) };

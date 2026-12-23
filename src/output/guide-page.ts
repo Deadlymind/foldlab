@@ -6,6 +6,7 @@ import { type PaperId, papers } from "@/box/pages";
 import { solid } from "@/box/solid";
 import { rtl } from "@/i18n";
 import { moments } from "./moments";
+import { bytesOf, packed } from "./packed";
 
 export type GuideText = { title: string; size: string; legend: { cut: string; crease: string; glue: string }; steps: readonly string[] };
 
@@ -89,9 +90,7 @@ export async function guidePage(blank: Blank, { title, size, legend, steps }: Gu
     context.font = `400 4px ${family}`;
     lines.forEach((line, row) => context.fillText(line, across(left), y + room + 8 + row * 5.4, cellWidth));
   });
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-  if (!blob) throw new Error("This browser cannot draw the folding guide.");
-  return { picture: new Uint8Array(await blob.arrayBuffer()), width, height };
+  return { picture: await bytesOf(await packed(canvas, "This browser cannot draw the folding guide.")), width, height };
 }
 
 /** Breaks a sentence into lines. Scripts without spaces break between any two characters. */

@@ -3,6 +3,7 @@ import { Menu, Moon, Sun } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { ThemeProvider, useTheme } from "next-themes";
 import { type ReactNode, useEffect, useRef } from "react";
+import { DesignSwitch } from "@/design/DesignSwitch";
 import { Kit, LoadoutButton } from "@/kit";
 import { LanguageMenu } from "./language";
 import { site } from "./meta";
@@ -48,6 +49,7 @@ function PageMenu() {
       </button>
       <nav ref={menu} id="page-menu" popover="auto" className="page-menu" aria-label="Pages">
         <Links />
+        <DesignSwitch here="new" row />
       </nav>
     </>
   );
@@ -63,13 +65,14 @@ function Frame({ children }: { children: ReactNode }) {
       </a>
       <header className="top">
         <a href="/" className="brand" translate="no">
-          <img src="/icon.svg" alt="" width={34} height={34} />
+          <img src="/kit/icons/foldlab.svg" alt="" width={34} height={34} />
           {site.name}
         </a>
         <nav className="top-pages" aria-label="Main">
           <Links />
         </nav>
         <div className="top-tools">
+          <DesignSwitch here="new" />
           <LanguageMenu />
           <ThemeButton />
           <PageMenu />

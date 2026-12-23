@@ -189,7 +189,7 @@ export function Editor() {
   };
 
   const stand = useRef<Stand>(() => ({ fold: 1, orbit: front }));
-  const exporter = useExport(design, output, () => stand.current());
+  const exporter = useExport(design, output, unit, () => stand.current());
   const showsSheet = tab === "sheet";
   const { found, late, blank: laid, sheet } = useNest(blank, design, showsSheet);
 

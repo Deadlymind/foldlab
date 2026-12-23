@@ -3,8 +3,9 @@
 // light, the shadow and the print.
 import type { Blank } from "@/box/blank";
 import { apply, applyTurn, dot, join, type Mat, minus, type Vec } from "@/box/matrix";
-import { contains, type Point, type Rect, triangles } from "@/box/shapes";
+import { contains, type Point, type Rect } from "@/box/shapes";
 import { lamp } from "@/box/solid";
+import { meshOf } from "./mesh";
 import { boardFragment, boardVertex, depthFragment, depthVertex, groundFragment, groundVertex } from "./shaders";
 
 export type Camera = {
@@ -34,7 +35,6 @@ export type Frame = {
 export type Material = {
   stock: string;
   inside: string;
-  board: number;
   /** The fleck tile: where it starts on the pattern, how many millimetres it measures, how strongly it shows. */
   fibre: { x: number; y: number; size: number; strength: number };
 };
@@ -67,7 +67,7 @@ export class Stage {
   private printed = false;
   private fleckless = true;
   private blank: Blank | undefined;
-  private material: Material = { stock: "#cfa173", inside: "#c0946a", board: 0.5, fibre: { x: 0, y: 0, size: 80, strength: 1 } };
+  private material: Material = { stock: "#cfa173", inside: "#c0946a", fibre: { x: 0, y: 0, size: 80, strength: 1 } };
   /** Per corner: the piece it belongs to, then where it is and which way it faces before folding. */
   private pieces = new Uint16Array(0);
   private corners = new Float32Array(0);
@@ -131,45 +131,18 @@ export class Stage {
     this.material = material;
     this.blank = blank;
     const { gl } = this;
-    const pieces: number[] = [];
-    const corners: number[] = [];
-    const board: number[] = [];
-    const deep = -material.board;
-    blank.facets.forEach((facet, index) => {
-      const put = (x: number, y: number, z: number, nx: number, ny: number, nz: number, side: number) => {
-        pieces.push(index);
-        corners.push(x, -y, z, nx, ny, nz);
-        board.push(x, y, side, facet.panel);
-      };
-      const faces = triangles(facet.outline, facet.holes);
-      for (let at = 0; at < faces.length; at += 3) {
-        const corner = [faces[at], faces[at + 1], faces[at + 2]];
-        for (const [x, y] of corner) put(x, y, 0, 0, 0, 1, 0);
-        for (const [x, y] of corner) put(x, y, deep, 0, 0, -1, 1);
-      }
-      for (const loop of [facet.outline, ...facet.holes]) {
-        const way = turning(loop) > 0 === (loop === facet.outline) ? 1 : -1;
-        loop.forEach(([x1, y1], at) => {
-          const [x2, y2] = loop[(at + 1) % loop.length];
-          const long = Math.hypot(x2 - x1, y2 - y1);
-          if (long < 1e-6) return;
-          const nx = (way * (y2 - y1)) / long;
-          const ny = (way * (x2 - x1)) / long;
-          for (const [x, y, z] of [[x1, y1, 0], [x2, y2, 0], [x2, y2, deep], [x1, y1, 0], [x2, y2, deep], [x1, y1, deep]]) put(x, y, z, nx, ny, 0, 2);
-        });
-      }
-    });
-    this.pieces = Uint16Array.from(pieces);
-    this.corners = Float32Array.from(corners);
+    const { pieces, corners, board } = meshOf(blank);
+    this.pieces = pieces;
+    this.corners = corners;
     this.moved = new Float32Array(corners.length);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.fixed);
-    gl.bufferData(gl.ARRAY_BUFFER, Float32Array.from(board), gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, board, gl.STATIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.moving);
     gl.bufferData(gl.ARRAY_BUFFER, this.moved.byteLength, gl.DYNAMIC_DRAW);
   }
 
-  setMaterial(material: Omit<Material, "board">): void {
-    this.material = { ...material, board: this.material.board };
+  setMaterial(material: Material): void {
+    this.material = material;
   }
 
   /** The print as a picture of a part of the pattern, or nothing for plain board. */
@@ -375,12 +348,6 @@ function lampOver(middle: Vec, reach: number): Float32Array {
   return Float32Array.from([x[0] * k, y[0] * k, -z[0] * k, 0, x[1] * k, y[1] * k, -z[1] * k, 0, x[2] * k, y[2] * k, -z[2] * k, 0, -dot(x, middle) * k, -dot(y, middle) * k, dot(z, middle) * k, 1]);
 }
 
-function turning(loop: readonly Point[]): number {
-  return loop.reduce((sum, [x1, y1], index) => {
-    const [x2, y2] = loop[(index + 1) % loop.length];
-    return sum + x1 * y2 - x2 * y1;
-  }, 0);
-}
 
 // biome-ignore lint/correctness/useHookAtTopLevel: this is a call of WebGL, not a hook
 const switchTo = (gl: WebGL2RenderingContext, { id }: Program): void => gl.useProgram(id);

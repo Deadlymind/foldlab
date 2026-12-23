@@ -19,7 +19,7 @@ const turned = (degrees: number, x: number, y: number, scale = 1): Flat => {
 export const through = ([a, b, c, d, e, f]: Flat, [x, y]: Point): Point => [a * x + c * y + e, b * x + d * y + f];
 
 /** The surface of a panel as one reads it on the closed box: its middle, its size and how it is turned on the sheet. */
-export type Surface = { id: string; name: string; x: number; y: number; w: number; h: number; turn: number; clip: string };
+export type Surface = { id: string; name: string; /** What it runs over: one panel, or all walls in a row. */ panels: readonly number[]; x: number; y: number; w: number; h: number; turn: number; clip: string };
 
 /**
  * Which way is up on every panel, in quarter turns clockwise. On a wall, up is
@@ -40,15 +40,15 @@ function uprights(blank: Blank): number[] {
   });
 }
 
-const surfaceOn = (id: string, name: string, { x, y, w, h }: Rect, quarter: number, clip: string): Surface => ({ id, name, x: x + w / 2, y: y + h / 2, w: quarter % 2 ? h : w, h: quarter % 2 ? w : h, turn: quarter * 90, clip });
+const surfaceOn = (id: string, name: string, panels: readonly number[], { x, y, w, h }: Rect, quarter: number, clip: string): Surface => ({ id, name, panels, x: x + w / 2, y: y + h / 2, w: quarter % 2 ? h : w, h: quarter % 2 ? w : h, turn: quarter * 90, clip });
 
 /** Every surface that can be printed. The glue flap is left out: ink keeps glue from holding. */
 export function surfacesOf(blank: Blank): Surface[] {
   const up = uprights(blank);
-  const list = blank.panels.flatMap((panel, index) => (panel.kind === "glue" ? [] : [surfaceOn(panel.id, panel.name, panel.face, up[index], shapeData(panel.outline, panel.holes))]));
+  const list = blank.panels.flatMap((panel, index) => (panel.kind === "glue" ? [] : [surfaceOn(panel.id, panel.name, [index], panel.face, up[index], shapeData(panel.outline, panel.holes))]));
   if (blank.around) {
     const { rect, panels } = blank.around;
-    list.unshift(surfaceOn("around", "All around", rect, 0, panels.map((index) => shapeData(blank.panels[index].outline)).join("")));
+    list.unshift(surfaceOn("around", "All around", panels, rect, 0, panels.map((index) => shapeData(blank.panels[index].outline)).join("")));
   }
   return list;
 }

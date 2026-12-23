@@ -1,3 +1,4 @@
+import { DesignNote } from "@/design/DesignSwitch";
 import { KeptHere } from "@/reading/kept";
 import { metaOf } from "../meta";
 import "@/reading/reading.css";
@@ -22,6 +23,7 @@ export default function Page() {
             <section key={title}>
               <h2>{title}</h2>
               <p>{text}</p>
+              {title === "Browser storage" && <DesignNote />}
             </section>
           ))}
         </div>

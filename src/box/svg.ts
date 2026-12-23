@@ -1,8 +1,10 @@
 // The pattern as an SVG document at actual size, with one layer for each step
 // of the work: print, cut, crease and glue. Cutting programs read the layers.
 import type { Blank } from "./blank";
-import { type Lines, pathData, shapeData } from "./lines";
+import { inkData, inked } from "./ink";
+import { type Lines, pathData } from "./lines";
 import type { Flat, Layer, Mark } from "./print";
+import { hatches } from "./shapes";
 import { isRtl } from "./type";
 
 // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what this removes
@@ -21,28 +23,8 @@ export function markToSvg(mark: Mark, family: string): string {
   return `<text${rtl ? ' direction="rtl"' : ""} font-family="${escaped(family)}" font-size="${short(mark.size)}" font-weight="${mark.weight}" style="font-stretch:${mark.stretch}%" text-anchor="${anchor}" fill="${mark.colour}"${fit}${at}>${escaped(mark.text)}</text>`;
 }
 
-/** Slanted lines over a glue flap, 3 mm apart. They end at its edge without a clip path, which cutting programs often ignore. */
-export function hatch(outline: readonly (readonly [number, number])[], step = 3): string {
-  const sums = outline.map(([x, y]) => x + y);
-  const low = Math.min(...sums);
-  const high = Math.max(...sums);
-  let d = "";
-  for (let sum = low + step / 2; sum < high; sum += step) {
-    const hits: [number, number][] = [];
-    outline.forEach(([x1, y1], index) => {
-      const [x2, y2] = outline[(index + 1) % outline.length];
-      const a = x1 + y1 - sum;
-      const b = x2 + y2 - sum;
-      if (a > 0 === b > 0) return;
-      const at = a / (a - b);
-      hits.push([x1 + (x2 - x1) * at, y1 + (y2 - y1) * at]);
-    });
-    hits.sort((a, b) => a[0] - b[0]);
-    for (let index = 0; index + 1 < hits.length; index += 2) d += `M${short(hits[index][0])} ${short(hits[index][1])}L${short(hits[index + 1][0])} ${short(hits[index + 1][1])}`;
-  }
-  return d;
-}
-export const glueHatch = (blank: Blank): string => blank.panels.map((panel) => (panel.kind === "glue" ? hatch(panel.outline) : "")).join("");
+/** Slanted lines over the glue flaps. They end at the edge without a clip path, which cutting programs often ignore. */
+export const glueHatch = (blank: Blank): string => pathData(blank.panels.flatMap(({ kind, outline }) => (kind === "glue" ? hatches(outline, 3).map((points) => ({ points, closed: false })) : [])));
 
 export type SvgOptions = {
   title: string;
@@ -52,22 +34,19 @@ export type SvgOptions = {
   print: boolean;
   /** The colour of the board, printed under everything, or nothing for board that has its colour already. */
   ground?: string;
+  /** How far the print runs on past a cut, in millimetres. */
   bleed: number;
   marks: boolean;
 };
 
-export function patternSvg(blank: Blank, lines: Lines, layers: readonly Layer[], grounds: readonly { panel: number; d: string; colour: string }[], { title, family, fonts = "", print, ground, bleed, marks }: SvgOptions): string {
+export function patternSvg(blank: Blank, lines: Lines, layers: readonly Layer[], grounds: readonly { panel: number; colour: string }[], { title, family, fonts = "", print, ground, bleed, marks }: SvgOptions): string {
   const { x, y, w, h } = blank.bounds;
   const edge = Math.max(2, bleed + 1);
   const layer = (id: string, label: string, content: string, attributes = "") => (content ? `<g id="${id}" inkscape:groupmode="layer" inkscape:label="${label}"${attributes}>${content}</g>` : "");
-  const plain = ground ? blank.panels.flatMap((panel) => (panel.kind === "glue" ? [] : [{ d: shapeData(panel.outline, panel.holes), colour: ground }])) : [];
-  const filled = [...plain, ...grounds];
-  // Colour runs past the cut, so that a cut that is a little off leaves no pale edge.
-  const spread = bleed > 0 ? filled.map(({ d, colour }) => `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${short(bleed * 2)}" stroke-linejoin="round"/>`).join("") : "";
+  const filled = [...(ground ? [{ panels: inked(blank), colour: ground }] : []), ...grounds.map(({ panel, colour }) => ({ panels: [panel], colour }))];
   const art = print
-    ? spread +
-      filled.map(({ d, colour }) => `<path d="${d}" fill="${colour}" fill-rule="evenodd"/>`).join("") +
-      layers.map(({ surface, placed }, index) => `<clipPath id="on-${index}"><path d="${surface.clip}"/></clipPath><g clip-path="url(#on-${index})">${placed.flatMap(({ marks: list }) => list.map((mark) => markToSvg(mark, family))).join("")}</g>`).join("")
+    ? filled.map(({ panels, colour }) => `<path d="${inkData(blank, panels, bleed)}" fill="${colour}"/>`).join("") +
+      layers.map(({ surface, placed }, index) => `<clipPath id="on-${index}"><path d="${inkData(blank, surface.panels, bleed)}"/></clipPath><g clip-path="url(#on-${index})">${placed.flatMap(({ marks: list }) => list.map((mark) => markToSvg(mark, family))).join("")}</g>`).join("")
     : "";
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${short(w + 2 * edge)}mm" height="${short(h + 2 * edge)}mm" viewBox="${short(x - edge)} ${short(y - edge)} ${short(w + 2 * edge)} ${short(h + 2 * edge)}">

@@ -5,7 +5,8 @@ import { structures } from "@/box/structures";
 import { t } from "@/i18n";
 import { useCommands } from "@/kit";
 import type { Bench } from "./bench";
-import { duplicate, patch, remove, restructured } from "./changes";
+import { duplicate, patch, remove } from "./changes";
+import { restructure } from "./restructure";
 import type { FileActions } from "./toolbar";
 import type { Box } from "./use-box";
 import type { Exporter } from "./use-export";
@@ -83,6 +84,6 @@ export function useBenchCommands({ box, bench, actions, exporter, zoomTo, zoom, 
     { id: "keep", title: t("Save as a FoldLab file"), group: file, run: actions.keep },
     { id: "link", title: t("Copy a link to this box"), group: file, run: actions.link, also: "share" },
     { id: "fresh", title: t("New box"), group: file, run: actions.fresh },
-    ...structures.filter(({ id }) => id !== design.structure).map(({ id, name }) => ({ id: `kind-${id}`, title: t("Change to: {name}", { name: t(name) }), group: t("Structure"), run: () => change((now) => restructured(now, id, t)) })),
+    ...structures.filter(({ id }) => id !== design.structure).map(({ id, name }) => ({ id: `kind-${id}`, title: t("Change to: {name}", { name: t(name) }), group: t("Structure"), run: () => restructure(bench, id) })),
   ]);
 }

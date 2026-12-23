@@ -1,4 +1,4 @@
-import type { Layer, Mark } from "@/box/print";
+import type { Layer, Mark, Surface } from "@/box/print";
 import { matrix } from "@/box/svg";
 import { isRtl } from "@/box/type";
 
@@ -16,12 +16,12 @@ export function PrintMark({ mark }: { mark: Mark }) {
   );
 }
 
-/** All print, each layer cut off at the edge of its panel. `name` keeps the clip paths of several drawings apart. */
-export function Print({ layers, name }: { layers: readonly Layer[]; name: string }) {
+/** All print, each layer cut off at the edge of its panel, or where `area` ends. `name` keeps the clip paths of several drawings apart. */
+export function Print({ layers, name, area = ({ clip }) => clip }: { layers: readonly Layer[]; name: string; area?: (surface: Surface) => string }) {
   return layers.map(({ surface, placed }) => (
     <g key={surface.id} clipPath={`url(#${name}-${surface.id})`}>
       <clipPath id={`${name}-${surface.id}`}>
-        <path d={surface.clip} />
+        <path d={area(surface)} />
       </clipPath>
       {placed.flatMap(({ item, marks }) => marks.map((mark, index) => <PrintMark key={`${item.id}-${index}`} mark={mark} />))}
     </g>

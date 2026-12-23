@@ -6,12 +6,14 @@ import type { Structure } from "@/box/structures";
 import { t } from "@/i18n";
 import { useLocale } from "@/use-locale";
 import { MeasureField } from "./measure-field";
-import { inUnit, type Unit } from "./numbers";
+import { inUnit, pulled, type Unit } from "./numbers";
 
 export const measureNames: Record<Measure, string> = { w: "Width", d: "Depth", h: "Height" };
 const millimetreNames: Record<Measure, string> = { w: "Width in millimetres", d: "Depth in millimetres", h: "Height in millimetres" };
 const inchNames: Record<Measure, string> = { w: "Width in inches", d: "Depth in inches", h: "Height in inches" };
 
+/** Pixels that a press may slip before it is a pull. */
+const slip = 3;
 /** Pixels that a ruler needs beside the drawing: above and below, and to the sides, where the number lies across. */
 const reach = { top: 46, bottom: 46, left: 64, right: 64 };
 /** How much room the rulers need around a blank, in pixels. Many of them fit into the hollows of the outline. */
@@ -50,7 +52,7 @@ type Props = {
 /** The three measures, written on the drawing the way a draughtsman does. Numbers are typed, line ends are dragged. */
 export function Rulers({ blank, structure, measures, unit = "mm", onChange, onHold }: Props) {
   useLocale();
-  const drag = useRef<{ at: number; from: number; scale: number } | null>(null);
+  const drag = useRef<{ at: number; from: number; scale: number; moves: boolean } | null>(null);
   return blank.rulers.map((ruler) => {
     const { measure, side } = ruler;
     const upright = side === "left" || side === "right";
@@ -64,14 +66,16 @@ export function Rulers({ blank, structure, measures, unit = "mm", onChange, onHo
       const box = event.currentTarget.parentElement?.getBoundingClientRect();
       const pixels = box ? (upright ? box.height : box.width) : 1;
       // A line that shows a measure larger or smaller than it is moves by that much more or less.
-      drag.current = { at: upright ? event.clientY : event.clientX, from: measures[measure], scale: Math.max(1e-6, pixels / long) * (long / measures[measure]) };
+      drag.current = { at: upright ? event.clientY : event.clientX, from: measures[measure], scale: Math.max(1e-6, pixels / long) * (long / measures[measure]), moves: false };
       onHold?.(true);
     };
     const pull = (event: Press<HTMLSpanElement>) => {
       const start = drag.current;
       if (!start) return;
       const moved = (upright ? event.clientY : event.clientX) - start.at;
-      onChange(measure, clamp(Math.round(start.from + moved / start.scale), range[0], range[1]));
+      // A hand that only trembles on the handle leaves a size like 62.5 as it is.
+      start.moves ||= Math.abs(moved) >= slip;
+      if (start.moves) onChange(measure, clamp(pulled(start.from + moved / start.scale, unit), range[0], range[1]));
     };
     const release = () => {
       if (!drag.current) return;

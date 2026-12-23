@@ -15,6 +15,21 @@ export const moment = (at: number, options: Intl.DateTimeFormatOptions): string 
 
 export type Unit = "mm" | "in";
 export const perUnit = { mm: 1, in: 25.4 } as const;
+/** What lengths go by when they are not typed: whole millimetres, or sixteenths of an inch. */
+const gridOf = { mm: 1, in: 25.4 / 16 } as const;
+const settled = (value: number): number => Math.round(value * 1e4) / 1e4;
+/**
+ * So many steps up or down with an arrow key. In inches it goes from one mark of
+ * the ruler to the next, so that sixteen steps are exactly one inch.
+ */
+export function stepped(value: number, by: number, unit: Unit | undefined, step = 1): number {
+  if (unit !== "in") return settled(value + by * step);
+  const at = value / (step * gridOf.in);
+  // A length that was rounded lies a hair beside its mark, and still counts as on it.
+  return settled(((by > 0 ? Math.floor(at + 0.1) : Math.ceil(at - 0.1)) + by) * step * gridOf.in);
+}
+/** Where a pull by hand ends: on a whole millimetre, or on a sixteenth of an inch. */
+export const pulled = (value: number, unit: Unit): number => settled(Math.round(value / gridOf[unit]) * gridOf[unit]);
 /** A length in the unit that people chose, without the name of the unit. */
 export const inUnit = (value: number, unit: Unit, digits = unit === "in" ? 3 : 1): string => length(value / perUnit[unit], digits);
 const withUnit = (size: string, unit: Unit): string => (unit === "in" ? t("{size} in", { size }) : t("{size} mm", { size }));

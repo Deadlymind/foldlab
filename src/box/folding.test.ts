@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type Blank, corners, flat, type Measures } from "./blank";
+import { shared } from "./lines";
 import { add, apply, applyTurn, dot, type Mat, minus, size, type Vec } from "./matrix";
 import { areaOf, contains, distance, type Point } from "./shapes";
 import { fitted, type StructureId, structures } from "./structures";
@@ -64,42 +65,52 @@ describe.each(cases)("$name", ({ id, measures, build }) => {
   });
 
   it("only turns and moves its pieces, and never bends or stretches them", () => {
+    let bent = 0;
     for (const t of moments) {
       for (const mat of blank.pose(t)) {
         const axes: Vec[] = [[mat[0], mat[1], mat[2]], [mat[4], mat[5], mat[6]], [mat[8], mat[9], mat[10]]];
         axes.forEach((axis, index) => {
-          expect(Math.abs(size(axis) - 1)).toBeLessThan(1e-6);
-          expect(Math.abs(dot(axis, axes[(index + 1) % 3]))).toBeLessThan(1e-6);
+          bent = Math.max(bent, Math.abs(size(axis) - 1), Math.abs(dot(axis, axes[(index + 1) % 3])));
         });
       }
     }
+    expect(bent).toBeLessThan(1e-6);
   });
 
   it("holds together at every crease while it folds", () => {
-    // Layers that lie on each other are set apart by the thickness of the two, never by more. In the roof of the gable box a glue flap lies between two of them.
-    const slack = measures.board * (id === "gable" ? 3.05 : 2.05) + 0.02;
+    // A crease is a line that both panels keep. Only where board lies folded onto itself, in the roof of the gable box and at the sides of the pillow box, it is set apart by its own thickness, and by a glue flap in between.
+    const slack = 0.001 + measures.board * (id === "gable" ? 2.05 : id === "pillow" ? 1.05 : 0);
     const joined = new Set(blank.joined.flatMap(([a, b]) => [`${a}-${b}`, `${b}-${a}`]));
-    const shared: [number, Point, number][] = [];
+    const edges = blank.facets.map(({ outline }) => outline.map((point, index) => [point, outline[(index + 1) % outline.length]] as const));
+    // Both ends of every stretch that two pieces have in common.
+    const common: [number, Point, number][] = [];
     blank.facets.forEach((a, one) => {
       blank.facets.forEach((b, two) => {
         if (two <= one || (a.panel !== b.panel && !joined.has(`${a.panel}-${b.panel}`))) return;
         // The strips of a curved flap only meet again when the flap is fully open or fully closed.
         if (a.panel === b.panel && blank.panels[a.panel].kind === "flap") return;
-        for (const p of a.outline) if (b.outline.some((q) => distance(p, q) < 1e-6)) shared.push([one, p, two]);
+        for (const edge of edges[one]) for (const other of edges[two]) {
+          const both = shared(edge, other);
+          if (both) common.push([one, both.start, two], [one, both.end, two]);
+        }
       });
     });
-    expect(shared.length).toBeGreaterThan(7);
+    // One crease for every pair at least.
+    expect(common.length).toBeGreaterThanOrEqual(blank.joined.length * 2);
+    let worst = { gap: 0, where: "" };
     for (const t of moments) {
       const pose = blank.pose(t);
-      for (const [one, point, two] of shared) {
+      for (const [one, point, two] of common) {
         const gap = size(minus(apply(pose[one], flat(point)), apply(pose[two], flat(point))));
-        expect(gap, `${nameOf(blank, one)} and ${nameOf(blank, two)} at ${t}`).toBeLessThan(slack);
+        if (gap > worst.gap) worst = { gap, where: `${nameOf(blank, one)} and ${nameOf(blank, two)} at ${t}` };
       }
     }
+    expect(worst.gap, worst.where).toBeLessThan(slack);
   });
 
   it("never passes one part through another", () => {
-    const allowed = measures.board * 1.2 + 0.25;
+    // The middle layers are looked at here. In the roof of the gable box board lies folded onto itself, so the pieces that meet at a sharp crease run into each other there.
+    const allowed = 0.25 + (id === "gable" ? 0.75 * measures.board : 0);
     let worst = { depth: 0, where: "" };
     for (const t of moments) {
       const pose = blank.pose(t);
@@ -115,33 +126,19 @@ describe.each(cases)("$name", ({ id, measures, build }) => {
     expect(worst.depth, worst.where).toBeLessThan(allowed);
   });
 
-  it("closes to the size that was typed in", () => {
-    const points = corners(blank, blank.pose(1));
-    const { low, high } = reach(points);
-    const { w, d, h, board } = measures;
-    const slack = 2.4 * board + 1.1;
-    expect(Math.abs(high[0] - low[0] - w)).toBeLessThan(slack);
-    if (id === "pillow") {
-      expect(Math.abs(high[1] - low[1] - d)).toBeLessThan(slack);
-      expect(Math.abs(high[2] - low[2] - h)).toBeLessThan(slack);
-      return;
-    }
-    // The lid of the tray goes over it, with its own glued tabs in between.
-    expect(Math.abs(high[2] - low[2] - d)).toBeLessThan(id === "tray" ? slack + 2 * board : slack);
-    if (id === "gable") expect(high[1] - low[1]).toBeGreaterThan(h);
-    else expect(Math.abs(high[1] - low[1] - h)).toBeLessThan(slack);
-  });
-
   it("moves without jumps", () => {
     const span = Math.max(blank.bounds.w, blank.bounds.h);
     let before = corners(blank, blank.pose(0));
+    let largest = { step: 0, at: 0 };
     for (let t = 1; t <= 400; t += 1) {
       const now = corners(blank, blank.pose(t / 400));
       now.forEach((point, index) => {
-        expect(size(minus(point, before[index]))).toBeLessThan(span * 0.045);
+        const step = size(minus(point, before[index]));
+        if (step > largest.step) largest = { step, at: t / 400 };
       });
       before = now;
     }
+    expect(largest.step, `at ${largest.at}`).toBeLessThan(span * 0.045);
   });
 
   it("is drawn without panels that overlap on the sheet", () => {

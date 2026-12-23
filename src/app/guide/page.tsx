@@ -17,7 +17,7 @@ export default function Page() {
         <div>
           <h2>Measure the outside</h2>
           <p>Choose a structure and type width, depth and height of the closed box. The pattern is worked out from them, with every flap and tab.</p>
-          <p>Enter the thickness of your board too. Parts that end up inside are cut narrower by exactly that much.</p>
+          <p>Enter the thickness of your board too. The pattern allows for it at every fold, so the outside of the closed box has the size you typed.</p>
         </div>
         <SizedBox />
       </section>
@@ -34,8 +34,8 @@ export default function Page() {
       <section className="manual-step">
         <div>
           <h2>Print at 100 %</h2>
-          <p>Choose actual size in the print window, not fit to page. Then measure the line at the foot of the page: it is 20 mm long, or the scale is wrong.</p>
-          <p>A pattern that needs several pages repeats 8 mm at every join. Lay the pages over each other along the dashed lines and tape them together.</p>
+          <p>Choose actual size in the print window, not fit to page. Then hold a ruler to the line at the foot of the page. If it is not as long as it says, the scale is wrong.</p>
+          <p>A pattern that needs several pages repeats 8 mm at every join. Where a page says so, cut off its margin, lay the edge on the dashed line of the page before it and tape the two together. The half squares in the margins then meet.</p>
         </div>
         <div>
           <h2>Score, then cut</h2>

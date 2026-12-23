@@ -1,20 +1,20 @@
 "use client";
-import { boardOf, boards } from "@/box/design";
+import { boardOf, boards, corrugated } from "@/box/design";
 import { boardOf as boardIn } from "@/box/lines";
-import { roomIn } from "@/box/room";
-import { thickest, thinnest } from "@/box/structures";
+import { closedSize, roomIn } from "@/box/room";
+import { stiffest, thickest, thickestFor, thinnest } from "@/box/structures";
 import { length, count, sizeText } from "@/draw/numbers";
 import { t } from "@/i18n";
 import { useLocale } from "@/use-locale";
 import { useBench } from "./bench";
-import { onBoard } from "./changes";
+import { onBoard, thicker } from "./changes";
 import { Slider } from "./fields";
 
 /** The cut edge of a board, eight times as thick as it is. Corrugated board has a wave between two papers. */
 function Edge({ board }: { board: number }) {
   const thick = Math.max(2, board * 8);
   const wide = 72;
-  if (board < 1.3) {
+  if (board < corrugated) {
     return (
       <svg viewBox={`0 0 ${wide} 28`} className="board-edge" aria-hidden="true">
         <rect y={14 - thick / 2} width={wide} height={thick} />
@@ -51,11 +51,29 @@ function RoomInside() {
   );
 }
 
+/** What people measure who have to pack the closed box, where that is more than the three measures say. */
+function Closed() {
+  const { design, blank, unit } = useBench();
+  if (design.structure !== "tray" && design.structure !== "gable") return null;
+  const { w, d, h } = closedSize(blank);
+  return (
+    <div>
+      <dt>{design.structure === "tray" ? t("Outside, with the lid on") : t("Outside, with roof and handle")}</dt>
+      <dd>
+        <strong>{sizeText([w, d, h], unit)}</strong>
+      </dd>
+    </div>
+  );
+}
+
 export function BoardTab() {
   useLocale();
   const { design, change, blank } = useBench();
   const now = boardOf(design);
   const area = boardIn(blank) / 1e6;
+  // The box keeps its size, so it sets a limit to the board.
+  const limit = Math.max(design.board, thickestFor(design.structure, design));
+  const stiff = stiffest[design.structure];
   return (
     <>
       <header className="settings-head">
@@ -64,15 +82,17 @@ export function BoardTab() {
       <ul className="boards">
         {boards.map((one) => (
           <li key={one.id}>
-            <button type="button" aria-pressed={one.id === now?.id} onClick={() => change((before) => onBoard(before, one))}>
+            <button type="button" aria-pressed={one.id === now?.id} disabled={one.board > limit} onClick={() => change((before) => onBoard(before, one))}>
               <Edge board={one.board} />
               <strong>{t(one.name)}</strong>
-              <small>{t("{thickness} mm, {grams} g/m²", { thickness: length(one.board, 2), grams: one.weight })}</small>
+              <small>{one.board > limit ? t("Too thick for this size") : t("{thickness} mm, {grams} g/m²", { thickness: length(one.board, 2), grams: one.weight })}</small>
             </button>
           </li>
         ))}
       </ul>
-      <Slider label={t("Thickness")} unit="mm" value={design.board} range={[thinnest, thickest]} step={0.05} curved onChange={(board) => change((before) => onBoard(before, { board: Math.round(board * 100) / 100, weight: before.weight, inside: before.inside }), "thickness")} />
+      <Slider label={t("Thickness")} unit="mm" value={design.board} range={[thinnest, limit]} step={0.05} curved onChange={(board) => change((before) => thicker(before, board), "thickness")} />
+      {limit < thickest && <p className="note">{t("A box of this size takes board of up to {thickness} mm.", { thickness: length(limit, 2) })}</p>}
+      {stiff !== undefined && design.board > stiff && <p className="warning">{design.structure === "pillow" ? t("Board of more than {thickness} mm does not bend into a pillow box.", { thickness: length(stiff, 1) }) : t("Board of more than {thickness} mm does not fold flat in the roof.", { thickness: length(stiff, 1) })}</p>}
       <Slider label={t("Weight of the board")} suffix={t("g/m²")} value={design.weight} range={[40, 3000]} slide={[80, 1200]} step={10} onChange={(weight) => change((before) => ({ ...before, weight: Math.round(weight) }), "weight")} />
       <dl className="facts">
         <div>
@@ -81,6 +101,7 @@ export function BoardTab() {
             <RoomInside />
           </dd>
         </div>
+        <Closed />
         <div>
           <dt>{t("The empty box weighs")}</dt>
           <dd>

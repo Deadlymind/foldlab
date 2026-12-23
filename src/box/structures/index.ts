@@ -25,6 +25,8 @@ export const smallest = 15;
 export const largest = 600;
 export const thinnest = 0.2;
 export const thickest = 5;
+/** Where board has to bend smoothly or lie folded onto itself, it cannot be as thick as elsewhere. */
+export const stiffest: Partial<Record<StructureId, number>> = { pillow: 1, gable: 1.6 };
 
 type Range = readonly [low: number, high: number];
 /** A range in whole millimetres that never leaves what can be built at all. */
@@ -58,12 +60,14 @@ export const structures: readonly Structure[] = [
     main: "front",
     build: pillow,
     sample: { w: 78, d: 26, h: 112 },
-    // A panel that bulges further than this would crease on its own.
+    // A panel that bulges further than this would crease on its own. The board takes its thickness from the bulge on both sides.
     range: (measure, now) => {
-      if (measure === "w") return between(now.d / 0.38);
-      if (measure === "h") return between(now.d / 0.6);
+      const least = now.board * 8;
+      if (measure === "w") return between(Math.max(now.d, least) / 0.38);
+      if (measure === "h") return between(Math.max(now.d, least) / 0.6);
       const high = Math.max(5, Math.floor(Math.min(now.w * 0.38, now.h * 0.6)));
-      return [Math.min(8, high), high];
+      const low = Math.max(Math.min(8, high), least);
+      return [low, Math.max(low, high)];
     },
   },
   {
@@ -91,8 +95,25 @@ export function fitted(id: StructureId, measures: Measures): Measures {
   for (let round = 0; round < 2; round += 1) {
     for (const measure of ["w", "h", "d"] as const) {
       const [low, high] = range(measure, now);
-      now = { ...now, [measure]: Math.round(clamp(now[measure], low, Math.max(low, high)) * 100) / 100 };
+      // Fine enough for a sixteenth of an inch, 1.5875 mm.
+      now = { ...now, [measure]: Math.round(clamp(now[measure], low, Math.max(low, high)) * 1e4) / 1e4 };
     }
   }
   return now;
+}
+/** Whether a box can be built in exactly this size. */
+const isBuildable = (id: StructureId, measures: Measures): boolean => {
+  const { w, d, h } = fitted(id, measures);
+  return w === measures.w && d === measures.d && h === measures.h;
+};
+/** The thickest board that a box of this size can be built from, down to a hundredth of a millimetre. */
+export function thickestFor(id: StructureId, measures: Measures): number {
+  if (isBuildable(id, { ...measures, board: thickest })) return thickest;
+  let [good, bad] = [Math.round(thinnest * 100), Math.round(thickest * 100)];
+  while (bad - good > 1) {
+    const middle = Math.floor((good + bad) / 2);
+    if (isBuildable(id, { ...measures, board: middle / 100 })) good = middle;
+    else bad = middle;
+  }
+  return good / 100;
 }

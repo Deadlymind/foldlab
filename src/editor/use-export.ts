@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import type { Design } from "@/box/design";
 import { titleOf } from "@/box/title";
+import type { Unit } from "@/draw/numbers";
 import { t } from "@/i18n";
 import { fileName, save, toast } from "@/kit";
 import type { Options } from "@/output/options";
@@ -25,20 +26,20 @@ export type Exporter = {
   look: () => Promise<Blob>;
 };
 
-export function useExport(design: Design, options: Options, stand: Stand): Exporter {
+export function useExport(design: Design, options: Options, unit: Unit, stand: Stand): Exporter {
   const [busy, setBusy] = useState<Format>();
   const [progress, setProgress] = useState<number>();
-  const now = useRef({ design, options, stand });
-  now.current = { design, options, stand };
+  const now = useRef({ design, options, unit, stand });
+  now.current = { design, options, unit, stand };
   const working = useRef(false);
 
   const make = useCallback(async (format: Format): Promise<File> => {
-    const { design: box, options: wanted, stand: seen } = now.current;
+    const { design: box, options: wanted, unit: measured, stand: seen } = now.current;
     const name = titleOf(box);
     const file = (blob: Blob, end: string, title = name) => new File([blob], fileName(title, end), { type: blob.type });
     if (format === "foldlab") return file(boxFile(box), ending);
     const files = await import("@/output/files");
-    if (format === "pdf") return file(await files.pdfOf(box, wanted, (done, all) => setProgress(done / all)), "pdf");
+    if (format === "pdf") return file(await files.pdfOf(box, wanted, measured, (done, all) => setProgress(done / all)), "pdf");
     if (format === "svg") return file(await files.svgOf(box, wanted), "svg");
     if (format === "dxf") return file(files.dxfOf(box), "dxf");
     if (format === "sheet") return file(files.sheetDxfOf(box), "dxf", t("{name}, full sheet", { name }));

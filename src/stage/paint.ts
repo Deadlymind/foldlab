@@ -1,7 +1,8 @@
 // Puts print on a canvas: for the texture of the folded box, the pages of the
 // PDF and the picture. It draws the same marks as the SVG on the screen.
 import type { Blank } from "@/box/blank";
-import { type Lines, pathData, shapeData } from "@/box/lines";
+import { inkData, inked } from "@/box/ink";
+import { type Lines, pathData } from "@/box/lines";
 import type { Layer, Mark } from "@/box/print";
 import type { Rect } from "@/box/shapes";
 import { isRtl, type Measure, type Stretch, stretches, type Weight } from "@/box/type";
@@ -86,9 +87,10 @@ function drawMark(context: CanvasRenderingContext2D, mark: Mark, family: string,
 export type Picture = {
   blank: Blank;
   layers: readonly Layer[];
-  grounds: readonly { d: string; colour: string }[];
+  grounds: readonly { panel: number; colour: string }[];
   /** The colour of the board under the print, or nothing for bare board. */
   ground?: string;
+  /** How far the print runs on past a cut, in millimetres. */
   bleed?: number;
   family: string;
   images: Pictures;
@@ -103,22 +105,18 @@ export function paintPattern(canvas: HTMLCanvasElement, part: Rect, scale: numbe
   const context = canvas.getContext("2d");
   if (!context) throw new Error("This browser cannot draw the print.");
   context.setTransform(scale, 0, 0, scale, -part.x * scale, -part.y * scale);
-  const filled = [...(ground ? blank.panels.flatMap((panel) => (panel.kind === "glue" ? [] : [{ d: shapeData(panel.outline, panel.holes), colour: ground }])) : []), ...grounds];
-  if (bleed > 0) {
-    context.lineJoin = "round";
-    context.lineWidth = 2 * bleed;
-    for (const { d, colour } of filled) {
-      context.strokeStyle = colour;
-      context.stroke(new Path2D(d));
-    }
+  const area = (panels: readonly number[]) => new Path2D(inkData(blank, panels, bleed));
+  if (ground) {
+    context.fillStyle = ground;
+    context.fill(area(inked(blank)));
   }
-  for (const { d, colour } of filled) {
+  for (const { panel, colour } of grounds) {
     context.fillStyle = colour;
-    context.fill(new Path2D(d), "evenodd");
+    context.fill(area([panel]));
   }
   for (const { surface, placed } of layers) {
     context.save();
-    context.clip(new Path2D(surface.clip));
+    context.clip(area(surface.panels));
     for (const { marks } of placed) for (const mark of marks) drawMark(context, mark, family, images);
     context.restore();
   }

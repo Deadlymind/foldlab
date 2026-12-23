@@ -110,9 +110,9 @@ export function SheetTab({ found, late, exporter }: { found: Nest | undefined; l
           ))}
         </select>
         <div className="sheet-size">
-          <MeasureField label={t("Width of the sheet")} value={sheet.width} range={[50, largestSheet]} unit={unit} onChange={(width) => set({ width: Math.round(width * 10) / 10 }, "sheet-width")} />
+          <MeasureField label={t("Width of the sheet")} value={sheet.width} range={[50, largestSheet]} unit={unit} onChange={(width) => set({ width }, "sheet-width")} />
           <span aria-hidden="true">×</span>
-          <MeasureField label={t("Height of the sheet")} value={sheet.height} range={[50, largestSheet]} unit={unit} onChange={(height) => set({ height: Math.round(height * 10) / 10 }, "sheet-height")} />
+          <MeasureField label={t("Height of the sheet")} value={sheet.height} range={[50, largestSheet]} unit={unit} onChange={(height) => set({ height }, "sheet-height")} />
           <button type="button" className="icon-button" aria-label={t("Turn the sheet")} title={t("Turn the sheet")} onClick={() => set({ width: sheet.height, height: sheet.width })}>
             <RotateCw size={19} aria-hidden="true" />
           </button>

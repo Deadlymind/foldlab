@@ -6,9 +6,9 @@ import { t } from "@/i18n";
 import { SendMenu } from "@/kit";
 import { useLocale } from "@/use-locale";
 import { useBench } from "./bench";
-import { restructured } from "./changes";
 import { Flap } from "./flap";
 import { KindChoice, KindMark } from "./kinds";
+import { restructure } from "./restructure";
 import type { Box } from "./use-box";
 import type { Exporter } from "./use-export";
 
@@ -96,7 +96,7 @@ function FileFlap({ box, actions }: { box: Box; actions: FileActions }) {
 
 export function Toolbar({ box, actions, exporter, onExport }: { box: Box; actions: FileActions; exporter: Exporter; onExport: () => void }) {
   useLocale();
-  const { design, structure, change } = useBench();
+  const { design, structure, change, unit } = useBench();
   const name = t(structure.name);
   const { busy, progress } = exporter;
   return (
@@ -118,7 +118,7 @@ export function Toolbar({ box, actions, exporter, onExport }: { box: Box; action
             now={structure.id}
             onChoose={(id) => {
               close();
-              change((now) => restructured(now, id, t));
+              restructure({ design, change, unit }, id);
             }}
           />
         )}

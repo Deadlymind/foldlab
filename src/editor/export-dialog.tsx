@@ -65,7 +65,7 @@ function Preview({ format, options, exporter, found }: { format: Format; options
     return (
       <figure className="look">
         <div className="look-fit" style={{ aspectRatio: `${pages.columns * pages.width} / ${pages.rows * pages.height}` }}>
-          <PagePicture blank={blank} print={late.print ? print : undefined} stock={late.print && late.ground ? design.stock : undefined} paper={late.paper} bleed={late.print ? late.bleed : 0} name="look" label={t("The pattern on its pages")} />
+          <PagePicture blank={blank} print={late.print ? print : undefined} stock={late.print && late.ground ? design.stock : undefined} paper={late.paper} bleed={late.print ? late.bleed : 0} marks={late.marks} unit={unit} name="look" label={t("The pattern on its pages")} />
         </div>
         <figcaption>
           {options.paper === "full" ? t("One page of {size}", { size: sizeText([pages.width, pages.height], unit) }) : plural(pages.pages.length, "{count} page of {paper} at actual size", "{count} pages of {paper} at actual size", { paper: t(papers[options.paper].name) })}

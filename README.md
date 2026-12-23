@@ -18,14 +18,18 @@ Draw a box from three measurements, watch it fold, put your artwork on its panel
 
 ## Privacy
 
-Everything happens in the browser. There is no server that could receive a picture, no account and no tracking. What is kept, and how to clear it, is on the [privacy page](https://foldlab.deadlymind.com/privacy/).
+Everything happens in the browser. There is no server that could receive a picture, no account and no tracking. The one cookie there is remembers the design if you change it. What else is kept, and how to clear it, is on the [privacy page](https://foldlab.deadlymind.com/privacy/).
+
+## Two designs
+
+Two designs of this app live at the same address: the classic one, which visitors see first, and this new one. The button in the header changes between them, and a cookie remembers the choice. The branch `new-design` holds the finished state of this design, [`main`](https://github.com/Deadlymind/foldlab/tree/main) the classic one, and both are published together. `src/design/` explains how the change works. The classic design saves nothing, so there is nothing to take over from it, and links to a box that are copied in this design open in this design.
 
 ## How it is built
 
 A static site with Next.js, React and TypeScript. The interesting parts have no dependency:
 
 - **The folding model** (`src/box/blank.ts`, `src/box/structures`). A blank is a tree of rigid panels that hang on each other by creases. `pose(t)` gives every piece its place in space for any moment between flat and closed. Where creases form a closed loop, as in the roof of the gable box, the angles are solved instead of animated. The curved flaps of the pillow box follow the exact solution for a cylinder that is creased along a plane.
-- **What the tests hold it to.** For every structure, in several sizes and thicknesses and at 81 moments of the folding: panels never stretch, never come apart at a crease and never pass through each other, and the closed box has the size that was typed in.
+- **What the tests hold it to.** For every structure, in several sizes and thicknesses and at 81 moments of the folding: panels never stretch, never come apart at a crease and never pass through each other. The board folds about its middle, and the closed box has the size that was typed in, measured over its thickness.
 - **Lines** (`src/box/lines.ts`). Cuts and creases are found from the panels alone: an edge that two joined panels share is a crease, every other edge is a cut, and where two flaps touch the board is cut once.
 - **Nesting** (`src/box/nest.ts`). Blanks are described by their edges at each height and move together until those edges nearly touch, so the flaps of one reach into the hollows of the next.
 - **The view** (`src/stage`). A small WebGL 2 renderer: print, light, a soft shadow and the cut edge of the board in three shaders. It times itself and draws more coarsely in motion on slow machines. Without WebGL the same box is drawn as SVG, sorted back to front by a tree of planes (`src/box/solid.ts`).

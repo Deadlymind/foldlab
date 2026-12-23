@@ -135,7 +135,7 @@ export function Hero() {
       stage.setMaterial({ stock: design.stock, inside: design.inside, fibre: { x: blank.bounds.x - (inner.left - page.left) / scale, y: blank.bounds.y - (inner.top - page.top) / scale, size: tile / scale, strength: 1 } });
       paint.current();
     };
-    stage.setBlank(blank, { stock: design.stock, inside: design.inside, board: design.board, fibre: { x: 0, y: 0, size: 80, strength: 1 } });
+    stage.setBlank(blank, { stock: design.stock, inside: design.inside, fibre: { x: 0, y: 0, size: 80, strength: 1 } });
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(element);

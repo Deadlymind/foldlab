@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { boards, readDesign, text } from "./design";
 import type { Blank } from "./blank";
-import { onSheet, type Spot, toDxf } from "./dxf";
+import { gluePath, onSheet, type Spot, toDxf } from "./dxf";
 import { boardOf, lengthOf, linesOf, pathData } from "./lines";
 import { nest } from "./nest";
-import { overlap, pagesOf } from "./pages";
+import { edge, joinsOf, overlap, pagesOf } from "./pages";
 import { groundsOf, layersOf, place, surfacesOf } from "./print";
-import { areaOf, boundsOf, contains, distance, type Point, rounded, rectangle, type Shape, triangles } from "./shapes";
+import { areaOf, boundsOf, contains, distance, hatches, type Point, rounded, rectangle, type Shape, toEdge, triangles } from "./shapes";
 import { starter } from "./starter";
 import { fitted, largest, smallest, structureOf, structures } from "./structures";
-import { hatch, patternSvg } from "./svg";
+import { glueHatch, patternSvg } from "./svg";
 import { broken, estimate, filled } from "./type";
 
 /** Where a blank lies on its sheet, as a rectangle. */
@@ -47,29 +47,34 @@ describe("lines", () => {
     const shared = edges - lengthOf(cut) - lengthOf(crease);
     expect(shared).toBeGreaterThan(0);
     const pieces = [...cut, ...crease].flatMap(({ points, closed }) => points.flatMap((point, index) => (index || closed ? [[points[(index + points.length - 1) % points.length], point] as const] : [])));
+    const twice: string[] = [];
     pieces.forEach(([a, b], one) => {
       // Two points on it: lines may cross each other, but not lie on each other.
       const part = (share: number): Point => [a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share];
-      for (const [other, [c, d]] of pieces.entries()) {
-        if (other === one) continue;
-        expect(onSegment(part(0.43), c, d) && onSegment(part(0.47), c, d), `${a} to ${b} lies on ${c} to ${d}`).toBe(false);
-      }
+      pieces.forEach(([c, d], other) => {
+        if (other !== one && onSegment(part(0.43), c, d) && onSegment(part(0.47), c, d)) twice.push(`${a} to ${b} lies on ${c} to ${d}`);
+      });
     });
+    expect(twice).toEqual([]);
   });
   it("creases a carton where its walls and flaps meet", () => {
-    const { w, d, h, board } = { w: 62, d: 34, h: 88, board: 0.5 };
-    const blank = structureOf("carton").build({ w, d, h, board });
-    // Three wall creases, the glue flap, four small flaps, lid, base and their two tabs.
-    const walls = 4 * (h - 2 * board);
-    const flaps = 2 * (d + (d - board));
-    const covers = 2 * (w + (w - 2 * (0.5 + 1.2)));
-    expect(lengthOf(linesOf(blank).crease)).toBeCloseTo(walls + flaps + covers, 3);
+    const blank = structureOf("carton").build({ w: 62, d: 34, h: 88, board: 0.5 });
+    // Worked out by hand. The side walls end three half thicknesses below the outside, so their three creases are 88 − 1.5 = 86.5 mm long.
+    const walls = 3 * 86.5;
+    // The glue flap begins 0.3 mm behind the lid and the small flap under it: 88 − 2 × 1.3.
+    const glue = 85.4;
+    // The small flaps keep half a thickness and 0.3 mm from the faces of front and back, which are 33.5 mm apart from middle to middle.
+    const flaps = 4 * (33.5 - 2 * 0.55);
+    // Lid and base are as wide as the back, 62 − 0.5. Their tabs stay clear of the side walls: 0.25 of board, 0.5 and 1.2 mm.
+    const covers = 2 * (61.5 + (61.5 - 2 * 1.95));
+    expect(lengthOf(linesOf(blank).crease)).toBeCloseTo(walls + glue + flaps + covers, 3);
   });
   it("knows how much board a sleeve takes", () => {
     const blank = structureOf("sleeve").build({ w: 100, d: 50, h: 40, board: 1 });
-    const lap = 12;
-    const slope = 40 * 0.08;
-    expect(boardOf(blank)).toBeCloseTo((100 + 50 + 100 + 49) * 40 + lap * (40 - slope), 6);
+    // Back 99 and left side 49 from crease to crease, the front half a thickness more up to its cut edge, the right side one thickness less because its glue flap lies inside the front.
+    const row = 99.5 + 49 + 99 + 48;
+    // The glue flap is 12 mm wide and slants by 8 % of the height at both ends.
+    expect(boardOf(blank)).toBeCloseTo(row * 40 + 12 * (40 - 40 * 0.08), 6);
   });
 });
 
@@ -148,9 +153,9 @@ describe("DXF", () => {
     expect(rows.length % 2).toBe(0);
     return Array.from({ length: rows.length / 2 }, (_, index) => [Number(rows[2 * index]), rows[2 * index + 1]] as const);
   };
-  const read = (dxf: string) => {
-    const lengths: Record<string, number> = { CUT: 0, CREASE: 0, GLUE: 0 };
-    let now: { layer: string; closed: boolean; points: Point[] } | undefined;
+  const pathsIn = (dxf: string) => {
+    const paths: { layer: string; closed: boolean; points: Point[] }[] = [];
+    let now: (typeof paths)[number] | undefined;
     let x = 0;
     let vertex = false;
     let entity = "";
@@ -160,8 +165,7 @@ describe("DXF", () => {
         vertex = value === "VERTEX";
         if (value === "POLYLINE") now = { layer: "", closed: false, points: [] };
         if (value === "SEQEND" && now) {
-          const { layer, closed, points } = now;
-          lengths[layer] += points.reduce((sum, point, index) => sum + (index || closed ? distance(points[(index + points.length - 1) % points.length], point) : 0), 0);
+          paths.push(now);
           now = undefined;
         }
       }
@@ -171,6 +175,11 @@ describe("DXF", () => {
       if (vertex && code === 10) x = Number(value);
       if (vertex && code === 20) now.points.push([x, Number(value)]);
     }
+    return paths;
+  };
+  const read = (dxf: string) => {
+    const lengths: Record<string, number> = { CUT: 0, CREASE: 0, GLUE: 0 };
+    for (const path of pathsIn(dxf)) lengths[path.layer] += lengthOf([path]);
     return lengths;
   };
   it("has the cut and crease lines on layers of their own, at full length", () => {
@@ -186,6 +195,34 @@ describe("DXF", () => {
     const units = list.findIndex(([, value]) => value === "$INSUNITS");
     expect(list[units + 1]).toEqual([70, "4"]);
     expect(list.filter(([code, value]) => code === 0 && value === "LAYER")).toHaveLength(3);
+  });
+  it.each(blanks)("shows a machine that takes every layer no line of the $id twice", ({ blank: box }) => {
+    const pieces = pathsIn(toDxf(box, linesOf(box))).flatMap(({ layer, points, closed }) => points.flatMap((point, index) => (index || closed ? [{ layer, a: points[(index + points.length - 1) % points.length], b: point }] : [])));
+    const twice: string[] = [];
+    pieces.forEach(({ layer, a, b }, one) => {
+      const part = (share: number): Point => [a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share];
+      pieces.forEach((other, two) => {
+        if (one !== two && onSegment(part(0.43), other.a, other.b) && onSegment(part(0.47), other.a, other.b)) twice.push(`${layer} ${a} to ${b} lies on ${other.layer} ${other.a} to ${other.b}`);
+      });
+    });
+    expect(twice).toEqual([]);
+    expect(pieces.filter(({ layer }) => layer === "GLUE").length > 0).toBe(box.panels.some(({ kind }) => kind === "glue"));
+  });
+  it("leads the glue over the flap and nowhere else", () => {
+    for (const { id, blank: box } of blanks) {
+      for (const { kind, outline, id: panel } of box.panels) {
+        if (kind !== "glue") continue;
+        const way = gluePath(outline);
+        expect(way.length, `${id} ${panel}`).toBeGreaterThan(3);
+        way.slice(1).forEach((to, index) => {
+          const from = way[index];
+          for (const share of [0, 0.25, 0.5, 0.75, 1]) {
+            const point: Point = [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share];
+            expect(contains(outline, point) && toEdge(outline, point) > 0.1, `${id} ${panel} at ${point}`).toBe(true);
+          }
+        });
+      }
+    }
   });
   it("holds every blank of a sheet", () => {
     const sheet = { width: 1000, height: 700, margin: 10, gap: 5, quantity: 10 };
@@ -206,6 +243,47 @@ describe("pages", () => {
     const [first] = pages;
     const beside = pages.find((page) => page.row === first.row && page.column === first.column + 1);
     if (beside) expect(first.part.x + first.part.w - beside.part.x).toBeCloseTo(overlap, 6);
+  });
+  it("says how two pages go together so that both show the same place of the pattern", () => {
+    const all = pagesOf(blanks[1].blank, "a4", 2);
+    let joints = 0;
+    all.pages.forEach((page, index) => {
+      const { trims } = joinsOf(all, page);
+      for (const { side, page: other } of trims) {
+        joints += 1;
+        const before = all.pages[other];
+        const down = side === "top";
+        // This page without its margin begins at the frame. That edge lies on the dashed line of the page before.
+        const line = joinsOf(all, before).lines.find(([[x1, y1], [x2, y2]]) => (down ? y1 === y2 : x1 === x2));
+        if (!line) throw new Error(`Page ${other + 1} has no line for page ${index + 1}.`);
+        const shift: Point = down ? [0, line[0][1] - edge] : [line[0][0] - edge, 0];
+        // What stands at the same place of the pattern now lies on top of each other.
+        expect(before.part.x + shift[0]).toBeCloseTo(page.part.x, 9);
+        expect(before.part.y + shift[1]).toBeCloseTo(page.part.y, 9);
+        expect(down ? line[0][1] : line[0][0]).toBeCloseTo((down ? edge + before.part.h : edge + before.part.w) - overlap, 9);
+      }
+      // Whoever has a page before it has to cut, and nobody else.
+      expect(trims.length).toBe(all.pages.filter(({ row, column }) => (row === page.row && column === page.column - 1) || (row === page.row - 1 && column === page.column)).length);
+    });
+    expect(joints).toBeGreaterThan(3);
+  });
+  it("has two halves of every mark that meet", () => {
+    const all = pagesOf(blanks[1].blank, "a4", 2);
+    const [first] = all.pages.filter(({ row, column }) => all.pages.some((other) => other.row === row && other.column === column + 1));
+    const second = all.pages.find(({ row, column }) => row === first.row && column === first.column + 1);
+    if (!second) throw new Error("There is no second page in the row.");
+    const shift = first.part.w - overlap;
+    // The long side of a half lies on the joint, its tip points away from it.
+    const halves = (page: typeof first, moved: number) =>
+      joinsOf(all, page).marks.flatMap((mark) => {
+        const [a, tip, b] = mark.map(([x, y]): Point => [x + moved, y]);
+        return a[0] === b[0] && Math.abs(a[0] - (edge + shift)) < 1e-6 ? [{ from: Math.min(a[1], b[1]), to: Math.max(a[1], b[1]), way: Math.sign(tip[0] - a[0]) }] : [];
+      });
+    const left = halves(first, 0);
+    const right = halves(second, shift);
+    expect(left).toHaveLength(2);
+    expect(left.every(({ way }) => way === -1)).toBe(true);
+    expect(right).toEqual(left.map((half) => ({ ...half, way: 1 })));
   });
   it("shows every part of the pattern on some page and prints no empty ones", () => {
     for (const { blank } of blanks) {
@@ -280,13 +358,13 @@ describe("SVG", () => {
   it("hatches the glue flap without leaving it", () => {
     const glue = blank.panels.find((panel) => panel.kind === "glue");
     if (!glue) throw new Error("The carton has no glue flap.");
-    const numbers = [...hatch(glue.outline).matchAll(/-?[\d.]+/g)].map(([value]) => Number(value));
-    expect(numbers.length).toBeGreaterThan(40);
-    const box = boundsOf(glue.outline);
-    for (let index = 0; index < numbers.length; index += 2) {
-      expect(numbers[index]).toBeGreaterThan(box.x - 0.01);
-      expect(numbers[index + 1]).toBeLessThan(box.y + box.h + 0.01);
+    const lines = hatches(glue.outline, 3);
+    expect(lines.length).toBeGreaterThan(10);
+    for (const [a, b] of lines) {
+      expect(contains(glue.outline, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])).toBe(true);
+      expect(Math.max(toEdge(glue.outline, a), toEdge(glue.outline, b))).toBeLessThan(1e-9);
     }
+    expect(glueHatch(blank).match(/M/g)).toHaveLength(lines.length);
   });
   it("writes paths that a browser can read", () => {
     expect(pathData(linesOf(blank).cut)).toMatch(/^M-?[\d.]+ -?[\d.]+L/);

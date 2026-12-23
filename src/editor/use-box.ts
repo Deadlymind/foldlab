@@ -5,6 +5,7 @@ import type { Design } from "@/box/design";
 import { readDesign } from "@/box/design";
 import { type Say, starter } from "@/box/starter";
 import { titleOf } from "@/box/title";
+import { sizeText } from "@/draw/numbers";
 import { t } from "@/i18n";
 import { toast, useDraft, useHistory } from "@/kit";
 import { useLocale } from "@/use-locale";
@@ -45,6 +46,8 @@ export function useBox(): Box {
   const isOwn = useRef(false);
   const make = useRef<(say: Say) => Design>((say) => starter(say));
   const asked = useRef(false);
+  /** The size that a link asked for, if a box like that cannot be built. */
+  const refusedSize = useRef<readonly number[]>(undefined);
   const latest = useRef(design);
   latest.current = design;
   const [earlier, setEarlier] = useState<readonly Earlier[]>([]);
@@ -57,8 +60,9 @@ export function useBox(): Box {
   useEffect(() => {
     const wanted = askedIn(location.search);
     if (wanted) {
-      make.current = wanted;
+      make.current = wanted.make;
       asked.current = true;
+      refusedSize.current = wanted.refused;
       const address = new URL(location.href);
       for (const name of ["page", "box", "w", "d", "h", "board"]) address.searchParams.delete(name);
       window.history.replaceState(window.history.state, "", address);
@@ -69,7 +73,11 @@ export function useBox(): Box {
   }, []);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the words on the sample change with the language
   useEffect(() => {
-    if (!isOwn.current) reset(make.current(t));
+    if (isOwn.current) return;
+    const sample = make.current(t);
+    reset(sample);
+    const size = refusedSize.current;
+    if (size) toast(t("The box measures {size} now.", { size: sizeText([sample.w, sample.d, sample.h]) }), { id: "size", description: t("The link asks for {size}, and that cannot be built.", { size: sizeText(size) }) });
   }, [language, reset]);
 
   const keep = useCallback((one: Design, taken?: number) => {

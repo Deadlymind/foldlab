@@ -3,7 +3,7 @@
 // are millimetres, y points up, and each kind of line has a layer of its own.
 import type { Blank } from "./blank";
 import type { Lines, Path } from "./lines";
-import type { Point, Shape } from "./shapes";
+import { distance, hatches, type Point, type Shape } from "./shapes";
 
 const layers = [
   { name: "CUT", colour: 1, line: "CONTINUOUS" },
@@ -26,6 +26,24 @@ export function onSheet(blank: Blank, { x, y, turn }: Spot): (point: Point) => P
     if (turn === 270) return [x + b, y + w - a];
     return [x + a, y + b];
   };
+}
+
+/**
+ * The way that glue takes over a flap: to and fro in one line, a millimetre
+ * inside of the edge. Drawn around the flap instead, it would lie on a crease
+ * and on cuts, and a machine that takes every layer would cut there twice.
+ */
+export function gluePath(outline: Shape): Point[] {
+  const lines = hatches(outline, 4);
+  const longest = Math.max(...lines.map(([a, b]) => distance(a, b)));
+  // Beside a tuck-in tab a flap is only a narrow strip, which takes no glue.
+  return lines
+    .filter(([a, b]) => distance(a, b) > longest * 0.8)
+    .flatMap(([a, b], index) => {
+      const share = Math.min(0.3, Math.SQRT2 / distance(a, b));
+      const [from, to] = [share, 1 - share].map((at): Point => [a[0] + (b[0] - a[0]) * at, a[1] + (b[1] - a[1]) * at]);
+      return index % 2 ? [to, from] : [from, to];
+    });
 }
 
 export function toDxf(blank: Blank, lines: Lines, sheet?: { width: number; height: number; spots: readonly Spot[] }): string {
@@ -63,7 +81,7 @@ export function toDxf(blank: Blank, lines: Lines, sheet?: { width: number; heigh
     };
     // Creases first: a sheet that is cut loose can no longer be scored.
     all(lines.crease, "CREASE");
-    for (const panel of blank.panels) if (panel.kind === "glue") polyline(panel.outline, true, "GLUE");
+    for (const panel of blank.panels) if (panel.kind === "glue") polyline(gluePath(panel.outline), false, "GLUE");
     all(lines.cut, "CUT");
   }
   put(0, "ENDSEC", 0, "EOF");
