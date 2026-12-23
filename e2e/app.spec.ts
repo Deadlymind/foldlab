@@ -20,20 +20,30 @@ function carton(size: { w: number; d: number; h: number }, quantity: number) {
   return { blank, found: nest(blank, linesOf(blank), { width: 1000, height: 700, margin: 10, gap: 5, quantity }, 350) };
 }
 
-/** On arrival the page folds itself into a box once, and lies down again. */
-async function afterOpening(page: Page, name?: string): Promise<void> {
-  const fold = page.getByRole("slider", { name: "Fold" });
-  await expect.poll(async () => Number(await fold.inputValue()), { timeout: 20_000, intervals: [150] }).toBeGreaterThan(50);
+/**
+ * Opens the home page. On arrival it folds itself into a box once, and lies down again. On a busy machine that can be
+ * over before a test looks, so the page itself notes how far it came.
+ */
+async function arrive(page: Page, name?: string): Promise<void> {
+  await page.addInitScript(() => {
+    const seen = window as unknown as { folded?: number };
+    const note = () => {
+      seen.folded = Math.max(seen.folded ?? 0, Number(document.querySelector<HTMLInputElement>("input[type=range]")?.value ?? 0));
+      requestAnimationFrame(note);
+    };
+    requestAnimationFrame(note);
+  });
+  await page.goto("/");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { folded?: number }).folded ?? 0), { timeout: 20_000, intervals: [150] }).toBeGreaterThan(50);
   if (name) await shoot(page, name);
-  await expect(fold).toHaveValue("0", { timeout: 20_000 });
+  await expect(page.getByRole("slider", { name: "Fold" })).toHaveValue("0", { timeout: 20_000 });
 }
 
 test.describe("the page that folds", () => {
   test("folds with the arrow keys from flat to closed", async ({ page }) => {
     await page.setViewportSize(sizes.desktop);
     const problems = watch(page);
-    await page.goto("/");
-    await afterOpening(page, "app-home-opening");
+    await arrive(page, "app-home-opening");
     const fold = page.getByRole("slider", { name: "Fold" });
     for (const [presses, name] of [[3, "app-home-1"], [4, "app-home-2"], [4, "app-home-3"], [9, "app-home-4"]] as const) {
       for (let index = 0; index < presses; index += 1) await page.keyboard.press("ArrowRight");
@@ -50,8 +60,7 @@ test.describe("the page that folds", () => {
   test("folds under a finger while the page is read", async ({ browser }) => {
     const context = await browser.newContext({ viewport: sizes.phone, hasTouch: true, isMobile: true });
     const page = await context.newPage();
-    await page.goto("/");
-    await afterOpening(page);
+    await arrive(page);
     // The board that folds never lies over a button, a link or a field.
     expect(await covered(page)).toEqual([]);
     for (const [index, y] of [180, 380, 640].entries()) {
@@ -818,8 +827,7 @@ test.describe("what stays", () => {
 
   test("the page that folds opens as a box in the editor", async ({ page }) => {
     await page.setViewportSize(sizes.desktop);
-    await page.goto("/");
-    await afterOpening(page);
+    await arrive(page);
     await page.getByRole("slider", { name: "Fold" }).focus();
     await page.keyboard.press("End");
     await page.getByRole("link", { name: "Open this box in the editor" }).first().click();
