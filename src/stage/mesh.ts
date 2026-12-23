@@ -9,11 +9,11 @@ import { type Point, triangles } from "@/box/shapes";
 
 export type Mesh = {
   /** For every corner of a triangle the piece that it moves with. */
-  pieces: Uint16Array;
+  pieces: Uint16Array<ArrayBuffer>;
   /** Where it is and which way it faces before anything is folded: six numbers. */
-  corners: Float32Array;
+  corners: Float32Array<ArrayBuffer>;
   /** Its place on the pattern, the side (0 print, 1 bare board, 2 cut edge) and the panel: four numbers. */
-  board: Float32Array;
+  board: Float32Array<ArrayBuffer>;
 };
 
 export function meshOf(blank: Blank): Mesh {
