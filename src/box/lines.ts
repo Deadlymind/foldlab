@@ -139,6 +139,20 @@ export function linesOf(blank: Blank): Lines {
   return { cut: chain(cut), crease: chain(crease) };
 }
 
+/** The same path a little to one side, or to the other one below zero. */
+export function beside({ points, closed }: Path, by: number): Path {
+  const last = points.length - 1;
+  const across = (a: Point, b: Point): Point => [(b[1] - a[1]) / distance(a, b), (a[0] - b[0]) / distance(a, b)];
+  const moved = points.map((point, index): Point => {
+    const here = index || closed ? across(points[index ? index - 1 : last], point) : across(point, points[1]);
+    const next = index < last || closed ? across(point, points[index < last ? index + 1 : 0]) : here;
+    const [x, y] = [here[0] + next[0], here[1] + next[1]];
+    const reach = (2 * by) / (x * x + y * y);
+    return [point[0] + x * reach, point[1] + y * reach];
+  });
+  return { points: moved, closed };
+}
+
 /** Millimetres along a set of paths. */
 export const lengthOf = (paths: readonly Path[]): number =>
   paths.reduce((sum, { points, closed }) => sum + points.reduce((part, point, index) => (index || closed ? part + distance(points[(index + points.length - 1) % points.length], point) : part), 0), 0);

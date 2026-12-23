@@ -2,7 +2,7 @@
 // PDF and the picture. It draws the same marks as the SVG on the screen.
 import type { Blank } from "@/box/blank";
 import { inkData, inked } from "@/box/ink";
-import { type Lines, pathData } from "@/box/lines";
+import { beside, type Lines, pathData } from "@/box/lines";
 import type { Layer, Mark } from "@/box/print";
 import type { Rect } from "@/box/shapes";
 import { isRtl, type Measure, type Stretch, stretches, type Weight } from "@/box/type";
@@ -121,10 +121,12 @@ export function paintPattern(canvas: HTMLCanvasElement, part: Rect, scale: numbe
     context.restore();
   }
   if (creases) {
+    const line = Math.max(0.35, Math.min(0.9, blank.bounds.w / 420));
     context.strokeStyle = "#1c5bb8";
-    context.lineWidth = Math.max(0.35, Math.min(0.9, blank.bounds.w / 420));
-    context.setLineDash([context.lineWidth * 7, context.lineWidth * 4]);
-    context.stroke(new Path2D(pathData(creases.crease)));
+    context.lineWidth = line;
+    context.setLineDash([line * 7, line * 4]);
+    // Thick board bends round a corner as wide as itself, and a line in the middle would be stretched all over it. It gets a thin line on both sides.
+    context.stroke(new Path2D(pathData(blank.board < 1 ? creases.crease : creases.crease.flatMap((path) => [beside(path, 2 * line), beside(path, -2 * line)]))));
   }
 }
 

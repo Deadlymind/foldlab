@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { boards, readDesign, text } from "./design";
 import type { Blank } from "./blank";
 import { gluePath, onSheet, type Spot, toDxf } from "./dxf";
-import { boardOf, lengthOf, linesOf, pathData } from "./lines";
+import { beside, boardOf, lengthOf, linesOf, pathData } from "./lines";
 import { nest } from "./nest";
 import { edge, joinsOf, overlap, pagesOf } from "./pages";
 import { groundsOf, layersOf, place, surfacesOf } from "./print";
@@ -68,6 +68,22 @@ describe("lines", () => {
     // Lid and base are as wide as the back, 62 − 0.5. Their tabs stay clear of the side walls: 0.25 of board, 0.5 and 1.2 mm.
     const covers = 2 * (61.5 + (61.5 - 2 * 1.95));
     expect(lengthOf(linesOf(blank).crease)).toBeCloseTo(walls + glue + flaps + covers, 3);
+  });
+  it("draws a line beside another one, at the same distance everywhere", () => {
+    const bend = { points: [[0, 0], [10, 0], [10, 10]] as Point[], closed: false };
+    expect(beside(bend, 1).points).toEqual([[0, -1], [11, -1], [11, 10]]);
+    expect(beside(bend, -1).points).toEqual([[0, 1], [9, 1], [9, 10]]);
+    const frame = { points: [[0, 0], [10, 0], [10, 10], [0, 10]] as Point[], closed: true };
+    expect(beside(frame, 1).points).toEqual([[-1, -1], [11, -1], [11, 11], [-1, 11]]);
+    // Beside every crease of every structure, also along the curves of the pillow box.
+    for (const { blank } of blanks) {
+      for (const path of linesOf(blank).crease) {
+        beside(path, 0.7).points.forEach((point, index) => {
+          const [a, b] = index ? [path.points[index - 1], path.points[index]] : [path.points[0], path.points[1]];
+          expect(Math.abs((b[0] - a[0]) * (point[1] - a[1]) - (b[1] - a[1]) * (point[0] - a[0])) / distance(a, b)).toBeCloseTo(0.7, 6);
+        });
+      }
+    }
   });
   it("knows how much board a sleeve takes", () => {
     const blank = structureOf("sleeve").build({ w: 100, d: 50, h: 40, board: 1 });

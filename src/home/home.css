@@ -237,7 +237,8 @@ html[dir="rtl"] :is(.hero-fold, .hero-words, .hero-inside, .hero-steps) {
     padding-inline-start: calc(var(--side) + 1.5em);
   }
   .hero-steps li {
-    padding: 14px 0 14px 8px;
+    padding-block: 14px;
+    padding-inline: 8px 0;
     border-top: 1px solid var(--line);
     font-size: 1.125rem;
     line-height: 1.35;
