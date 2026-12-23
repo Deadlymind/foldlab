@@ -6,7 +6,7 @@ import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 import { type Page, test } from "@playwright/test";
-import { covered, nameOf, overflow, report, routes, settle, sizes, torn, watch } from "./site";
+import { calm, covered, nameOf, overflow, report, routes, settle, sizes, torn, watch } from "./site";
 import { answer, resolveFile } from "./serve.mjs";
 
 const pages = routes().slice(0, 8);
@@ -176,6 +176,7 @@ test("keeps its words in one piece in every language", async ({ page }) => {
       );
       // A page without the language button, such as one that is shown inside another
       if (!spoken) break;
+      await calm(page);
       for (const width of [360, 320]) {
         await page.setViewportSize({ width, height: 800 });
         await page.waitForTimeout(90);

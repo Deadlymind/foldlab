@@ -66,6 +66,30 @@ export async function settle(page: Page, extra = 250): Promise<void> {
   await page.waitForTimeout(extra);
 }
 
+/** Waits until the words on the page have stopped changing and their typeface is there, for instance after another language was chosen. */
+export async function calm(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        const end = () => {
+          watcher.disconnect();
+          done();
+        };
+        let timer = setTimeout(end, 120);
+        const watcher = new MutationObserver(() => {
+          clearTimeout(timer);
+          timer = setTimeout(end, 120);
+        });
+        watcher.observe(document.body, { subtree: true, childList: true, characterData: true });
+        setTimeout(end, 1000);
+      }).then(async () => {
+        // The letters of another script are only fetched when the first of them is drawn.
+        document.body.getBoundingClientRect();
+        await document.fonts.ready;
+      }),
+  );
+}
+
 /**
  * Buttons, links and fields that something else lies over, so that a click there does nothing.
  * Often it is a layer nobody sees. Each one is scrolled to the middle first, as a person would do.
