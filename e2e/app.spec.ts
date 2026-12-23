@@ -22,7 +22,7 @@ function carton(size: { w: number; d: number; h: number }, quantity: number) {
 
 /**
  * Opens the home page. On arrival it folds itself into a box once, and lies down again. On a busy machine that can be
- * over before a test looks, so the page itself notes how far it came.
+ * over before a test looks, so the page itself notes how far it came. With few pictures a second it turns back half way.
  */
 async function arrive(page: Page, name?: string): Promise<void> {
   await page.addInitScript(() => {
@@ -34,7 +34,7 @@ async function arrive(page: Page, name?: string): Promise<void> {
     requestAnimationFrame(note);
   });
   await page.goto("/");
-  await expect.poll(() => page.evaluate(() => (window as unknown as { folded?: number }).folded ?? 0), { timeout: 20_000, intervals: [150] }).toBeGreaterThan(50);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { folded?: number }).folded ?? 0), { timeout: 20_000, intervals: [150] }).toBeGreaterThan(20);
   if (name) await shoot(page, name);
   await expect(page.getByRole("slider", { name: "Fold" })).toHaveValue("0", { timeout: 20_000 });
 }
