@@ -23,7 +23,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <DesignArrives here="classic" />
+        <DesignArrives here="classic" links="[?&]box=" />
+        {/* This design cannot read the links to a box that people have shared from the new one. */}
       </head>
       <body>
         <Shell>{children}</Shell>
