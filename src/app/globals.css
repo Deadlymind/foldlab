@@ -504,6 +504,34 @@ html:not(.dark) .only-dark,
     height: 30px;
   }
 }
+/* In these languages the names of the pages fill the row, and the design button came on top. They go into the menu
+   before they would take two lines, and in the longest ones they get smaller first. The widths fit the widest
+   letters that a system brings along for them. */
+@media (max-width: 960px) {
+  html:is([lang="fr"], [lang="pt"], [lang="vi"]) {
+    :is(.top-pages, .top-tools .ld-design) {
+      display: none;
+    }
+    .page-menu-button {
+      display: inline-grid;
+    }
+  }
+}
+@media (max-width: 1100px) {
+  html:is([lang="ru"], [lang="uk"]) {
+    :is(.top-pages, .top-tools .ld-design) {
+      display: none;
+    }
+    .page-menu-button {
+      display: inline-grid;
+    }
+  }
+}
+@media (min-width: 1101px) and (max-width: 1240px) {
+  html:is([lang="ru"], [lang="uk"]) .top-pages a {
+    font-size: 14px;
+  }
+}
 /* A phone that is held sideways has no height to spare. */
 @media (max-height: 500px) and (max-width: 1000px) {
   :root {
