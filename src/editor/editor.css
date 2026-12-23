@@ -2202,8 +2202,18 @@ html:not([lang="en"]) .palettes button {
   padding-inline: 2px;
   font-size: 0.875rem;
 }
-@media (min-width: 801px) and (max-width: 1240px) {
+@media (min-width: 600px) and (max-width: 1240px) {
   html:not([lang="en"]) .palettes button {
-    font-size: 0.8125rem;
+    font-size: 0.78rem;
+  }
+}
+
+/* A scroll bar takes 15 px from the page, and then the bar was wider than the window. */
+@media (min-width: 700px) and (max-width: 760px) {
+  .bar-end {
+    gap: 5px;
+  }
+  .export-pair .button {
+    padding: 0 13px;
   }
 }
