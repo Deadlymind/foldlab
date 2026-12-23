@@ -1919,9 +1919,22 @@ p.warning,
     --measures: 78px;
   }
 }
+/* The narrowest phones: each tab as wide as its word needs, and long words of other languages stay whole. */
 @media (max-width: 379px) {
   .bench-bar .bar-send {
     display: none;
+  }
+  .tabs {
+    grid-template-columns: repeat(4, minmax(min-content, 1fr));
+    padding-inline: 2px;
+  }
+  .tabs button {
+    padding-inline: 3px;
+    overflow-wrap: normal;
+    hyphens: manual;
+  }
+  .phone-measures label {
+    font-size: 0.8125rem;
   }
 }
 

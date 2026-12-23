@@ -82,3 +82,23 @@ test("a link to a box opens that box for people who have never changed the desig
   expect(faults).toEqual([]);
   await theirs.close();
 });
+
+test("a link to a box from the days when the new design stood here alone still opens that box", async ({ page, context }) => {
+  test.setTimeout(120_000);
+  const faults = listen(page);
+  const width = page.getByRole("textbox", { name: "Width in millimetres" });
+  await page.goto("/");
+  await shows(page, "classic");
+  await page.goto("/editor/?box=carton&w=75.5&d=34&h=88");
+  await shows(page, "new");
+  await stands(page);
+  await expect(width).toHaveValue("75.5");
+  await expect(page).toHaveURL((address) => address.pathname === "/editor/" && address.search === "");
+  expect(await cookie(context)).toMatchObject([{ value: "new-visit", expires: -1 }]);
+  // Whoever asks for the classic design gets it, box or not.
+  await page.goto("/editor/?box=carton&w=75.5&d=34&h=88&look=classic");
+  await shows(page, "classic");
+  await expect(page).toHaveURL((address) => address.pathname === "/editor/" && address.search === "");
+  expect(await cookie(context)).toEqual([]);
+  expect(faults).toEqual([]);
+});
