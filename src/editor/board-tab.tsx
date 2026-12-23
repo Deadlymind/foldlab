@@ -3,7 +3,7 @@ import { boardOf, boards, corrugated } from "@/box/design";
 import { boardOf as boardIn } from "@/box/lines";
 import { closedSize, roomIn } from "@/box/room";
 import { stiffest, thickest, thickestFor, thinnest } from "@/box/structures";
-import { length, count, sizeText } from "@/draw/numbers";
+import { count, inOnePiece, length, sizeText } from "@/draw/numbers";
 import { t } from "@/i18n";
 import { useLocale } from "@/use-locale";
 import { useBench } from "./bench";
@@ -85,7 +85,7 @@ export function BoardTab() {
             <button type="button" aria-pressed={one.id === now?.id} disabled={one.board > limit} onClick={() => change((before) => onBoard(before, one))}>
               <Edge board={one.board} />
               <strong>{t(one.name)}</strong>
-              <small>{one.board > limit ? t("Too thick for this size") : t("{thickness} mm, {grams} g/m²", { thickness: length(one.board, 2), grams: one.weight })}</small>
+              <small>{one.board > limit ? t("Too thick for this size") : inOnePiece(t("{thickness} mm, {grams} g/m²", { thickness: length(one.board, 2), grams: one.weight }))}</small>
             </button>
           </li>
         ))}
@@ -105,13 +105,13 @@ export function BoardTab() {
         <div>
           <dt>{t("The empty box weighs")}</dt>
           <dd>
-            <strong>{t("{grams} g", { grams: count(area * design.weight, area * design.weight < 10 ? 1 : 0) })}</strong>
+            <strong>{inOnePiece(t("{grams} g", { grams: count(area * design.weight, area * design.weight < 10 ? 1 : 0) }))}</strong>
           </dd>
         </div>
         <div>
           <dt>{t("Board in one box")}</dt>
           <dd>
-            <strong>{t("{area} cm²", { area: count(area * 1e4) })}</strong>
+            <strong>{inOnePiece(t("{area} cm²", { area: count(area * 1e4) }))}</strong>
           </dd>
         </div>
       </dl>

@@ -35,11 +35,10 @@ export const inUnit = (value: number, unit: Unit, digits = unit === "in" ? 3 : 1
 const withUnit = (size: string, unit: Unit): string => (unit === "in" ? t("{size} in", { size }) : t("{size} mm", { size }));
 /** What stands behind a length: mm, or what the language of the reader has for it. */
 export const unitName = (unit: Unit): string => withUnit("", unit).trim();
-/** Width, height and depth. They stay on one line, and in one piece among words that run from right to left. */
-export const sizeText = (values: readonly number[], unit: Unit = "mm"): string => {
-  const text = withUnit(values.map((value) => inUnit(value, unit, unit === "in" ? 2 : 1)).join(" × "), unit).replaceAll(" ", "\u00a0");
-  return rtl() ? `\u2068${text}\u2069` : text;
-};
+/** Figures and their unit, in the right order also among words that run from right to left. */
+export const inOnePiece = (text: string): string => (rtl() ? `\u2068${text}\u2069` : text);
+/** Width, height and depth. They stay on one line. */
+export const sizeText = (values: readonly number[], unit: Unit = "mm"): string => inOnePiece(withUnit(values.map((value) => inUnit(value, unit, unit === "in" ? 2 : 1)).join(" × "), unit).replaceAll(" ", "\u00a0"));
 
 /** Figures of other scripts and wide ones, and signs that only look different. */
 const plain = (typed: string): string =>

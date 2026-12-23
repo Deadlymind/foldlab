@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setDictionary } from "@/i18n";
-import { count, inUnit, length, pulled, readLength, readNumber, sizeText, stepped, unitName } from "./numbers";
+import { count, inOnePiece, inUnit, length, pulled, readLength, readNumber, sizeText, stepped, unitName } from "./numbers";
 
 afterEach(() => setDictionary("en", {}));
 const side = [15, 600] as const;
@@ -31,6 +31,10 @@ describe("numbers that are shown", () => {
     setDictionary("ar", { "{size} mm": "{size} مم" });
     expect(sizeText([62, 88])).toBe("\u2068" + "62\u00a0×\u00a088\u00a0مم" + "\u2069");
     expect(readLength("62 مم", "mm", side)).toBe(62);
+    // Left alone, "4.9 m²" reads "m² 4.9" in a line of Arabic.
+    expect(inOnePiece("4.9 m²")).toBe("\u2068" + "4.9 m²" + "\u2069");
+    setDictionary("en", {});
+    expect(inOnePiece("4.9 m²")).toBe("4.9 m²");
   });
 });
 

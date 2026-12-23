@@ -3,7 +3,7 @@ import { FileDown, RotateCw } from "lucide-react";
 import type { Sheet } from "@/box/design";
 import { type Nest, sheets } from "@/box/nest";
 import { MeasureField } from "@/draw/measure-field";
-import { count, sizeText } from "@/draw/numbers";
+import { count, inOnePiece, sizeText } from "@/draw/numbers";
 import { plural, t } from "@/i18n";
 import { useLocale } from "@/use-locale";
 import { useBench } from "./bench";
@@ -69,25 +69,25 @@ export function SheetTab({ found, late, exporter }: { found: Nest | undefined; l
           <div>
             <dt>{t("Board to buy")}</dt>
             <dd>
-              <strong>{t("{area} m²", { area: count(found.bought, found.bought < 10 ? 2 : 0) })}</strong>
+              <strong>{inOnePiece(t("{area} m²", { area: count(found.bought, found.bought < 10 ? 2 : 0) }))}</strong>
             </dd>
           </div>
           <div>
             <dt>{t("Cut")}</dt>
             <dd className="is-cut">
-              <strong>{t("{metres} m", { metres: count(found.cut, found.cut < 10 ? 1 : 0) })}</strong>
+              <strong>{inOnePiece(t("{metres} m", { metres: count(found.cut, found.cut < 10 ? 1 : 0) }))}</strong>
             </dd>
           </div>
           <div>
             <dt>{t("Crease")}</dt>
             <dd className="is-crease">
-              <strong>{t("{metres} m", { metres: count(found.crease, found.crease < 10 ? 1 : 0) })}</strong>
+              <strong>{inOnePiece(t("{metres} m", { metres: count(found.crease, found.crease < 10 ? 1 : 0) }))}</strong>
             </dd>
           </div>
           <div>
             <dt>{t("All boxes weigh")}</dt>
             <dd>
-              <strong>{t("{kilograms} kg", { kilograms: count(found.kilograms, found.kilograms < 10 ? 2 : 0) })}</strong>
+              <strong>{inOnePiece(t("{kilograms} kg", { kilograms: count(found.kilograms, found.kilograms < 10 ? 2 : 0) }))}</strong>
             </dd>
           </div>
         </dl>
