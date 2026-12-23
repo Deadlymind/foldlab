@@ -14,6 +14,11 @@ const colours = { stock: "#cfa173", inside: "#b98a5c" };
 const white = { stock: "#f7f3ec", inside: "#d8c4a8" };
 const carton = structureOf("carton").build({ ...structureOf("carton").sample, board: 0.5 });
 
+/** The size of the words beside the box, in millimetres of the drawing. */
+const letters = 6.6;
+/** About as wide as a word is in bold letters, rather more than less. Japanese, Chinese and Korean letters are square. */
+const breadth = (word: string) => [...word].reduce((sum, letter) => sum + (letter > "\u2e80" ? 1 : 0.66), 0) * letters;
+
 /** The closed box with its three measurements beside it. */
 export function SizedBox() {
   useLocale();
@@ -34,9 +39,13 @@ export function SizedBox() {
     { name: t("Height"), from: place("front", "tr", right), to: place("front", "br", right) },
   ];
   const pad = 26;
+  const middles = lines.map(({ from, to }) => [(from.out[0] + to.out[0]) / 2, (from.out[1] + to.out[1]) / 2]);
+  // Beside the box there is room for the longest word: "Profundidade" needs more of it than "Depth".
+  const start = Math.min(box.x - pad, middles[1][0] - 5 - breadth(lines[1].name));
+  const end = Math.max(box.x + box.w + pad + 14, middles[2][0] + 6 + breadth(lines[2].name));
   return (
     <figure>
-      <svg className="sized" viewBox={`${box.x - pad} ${box.y - 6} ${box.w + 2 * pad + 14} ${box.h + pad + 10}`} role="img" aria-label={t("A closed box with its width, depth and height marked")}>
+      <svg className="sized" viewBox={`${start} ${box.y - 6} ${end - start} ${box.h + pad + 10}`} role="img" aria-label={t("A closed box with its width, depth and height marked")}>
         {solidShapes(drawing, colours, { x: 0, y: 0 }, 1).map(({ d, colour, cuts, creases }, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: the pieces are in drawing order and have no other name
           <g key={index}>
@@ -46,11 +55,11 @@ export function SizedBox() {
           </g>
         ))}
         {lines.map(({ name, from, to }, index) => {
-          const [x, y] = [(from.out[0] + to.out[0]) / 2, (from.out[1] + to.out[1]) / 2];
+          const [x, y] = middles[index];
           return (
             <g key={name}>
               <path className="size-line" vectorEffect="non-scaling-stroke" d={`M${from.on}L${from.end}M${to.on}L${to.end}M${from.out}L${to.out}`} />
-              <text x={index === 2 ? x + 4 : x + (index ? -3 : 3)} y={index === 2 ? y + 2 : y + 8.5} fontSize="6.6" textAnchor={index === 2 ? "start" : index ? "end" : "middle"}>
+              <text x={index === 2 ? x + 4 : x + (index ? -3 : 3)} y={index === 2 ? y + 2 : y + 8.5} fontSize={letters} textAnchor={index === 2 ? "start" : index ? "end" : "middle"}>
                 {name}
               </text>
             </g>

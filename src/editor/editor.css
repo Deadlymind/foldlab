@@ -2154,3 +2154,15 @@ html:not([lang="en"]) .foot-button {
     font-size: 13px;
   }
 }
+
+/* On the smallest phones the long words for "Show" leave their place to the sign beside them. */
+@media (max-width: 340px) {
+  html:is([lang="ru"], [lang="uk"], [lang="ur"]) .foot-button {
+    justify-content: center;
+    min-width: 44px;
+    padding: 0;
+  }
+  html:is([lang="ru"], [lang="uk"], [lang="ur"]) .foot-word {
+    display: none;
+  }
+}
