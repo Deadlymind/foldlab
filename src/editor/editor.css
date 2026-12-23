@@ -2100,3 +2100,57 @@ p.warning,
     gap: 0;
   }
 }
+
+/* Words outside English are longer: "Impression", "Afbeelding", "Anzeigen". What shares a line shares it as the words
+   need it, and no word is torn. */
+html:not([lang="en"]) .tabs {
+  grid-template-columns: repeat(4, minmax(min-content, 1fr));
+}
+html:not([lang="en"]) .tabs button {
+  padding-inline: 4px;
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+html:not([lang="en"]) .add-row {
+  grid-template-columns: repeat(3, minmax(min-content, 1fr));
+}
+html:not([lang="en"]) .add-row button {
+  padding-inline: 5px;
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+html:not([lang="en"]) .foot-button {
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+@media (min-width: 560px) {
+  /* The button shows its sign alone a little earlier than in English. */
+  @container flat (max-width: 460px) {
+    html:not([lang="en"]) .foot-button {
+      justify-content: center;
+      min-width: 44px;
+      padding: 0;
+    }
+    html:not([lang="en"]) .foot-word {
+      display: none;
+    }
+  }
+}
+@media (max-width: 899px) {
+  /* The words stay for screen readers. */
+  html:not([lang="en"]) .bar-send {
+    gap: 0;
+    font-size: 0;
+  }
+  html:not([lang="en"]) .bar-send svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+@media (max-width: 379px) {
+  html:not([lang="en"]) .foot-button {
+    gap: 3px;
+    padding-inline: 2px;
+    font-size: 13px;
+  }
+}
