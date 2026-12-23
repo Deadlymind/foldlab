@@ -2166,3 +2166,44 @@ html:not([lang="en"]) .foot-button {
     display: none;
   }
 }
+
+/* On phones the names of the box types and "PDF herunterladen" stay whole. */
+@media (max-width: 430px) {
+  html:not([lang="en"]) .kind-choice button {
+    padding-inline: 10px;
+  }
+  html:not([lang="en"]) .kind-choice strong {
+    font-size: 1rem;
+  }
+  html:not([lang="en"]) .export footer .button {
+    gap: 8px;
+    padding-inline: 10px;
+    font-size: 0.9375rem;
+  }
+}
+@media (max-width: 345px) {
+  html:not([lang="en"]) .kind-choice button {
+    padding-inline: 8px;
+  }
+  html:not([lang="en"]) .kind-choice strong {
+    font-size: 0.875rem;
+  }
+  html:not([lang="en"]) .palettes button {
+    padding-inline: 2px;
+    font-size: 0.875rem;
+  }
+  html:not([lang="en"]) .export footer .button svg {
+    display: none;
+  }
+}
+
+/* The names of the colours stay whole under their boxes. */
+html:not([lang="en"]) .palettes button {
+  padding-inline: 2px;
+  font-size: 0.875rem;
+}
+@media (min-width: 801px) and (max-width: 1240px) {
+  html:not([lang="en"]) .palettes button {
+    font-size: 0.8125rem;
+  }
+}
