@@ -1,17 +1,19 @@
-import { metaOf } from "./meta";
-
-export const metadata = { ...metaOf("/404/", "Page not found"), robots: { index: false } };
+import { Launch } from "./pages";
+export const metadata = {
+  title: { absolute: "Page not found · FoldLab" },
+  robots: { index: false },
+};
 export default function NotFound() {
   return (
-    <section className="notice">
-      <h1>This page is an offcut</h1>
-      <p>Nothing was printed at this address. The boxes are in the editor.</p>
-      <p className="notice-links">
-        <a className="button ink" href="/editor/">
-          Open the editor
+    <section className="site-article">
+      <span className="eyebrow">404</span>
+      <h1>Page not found</h1>
+      <div className="site-links">
+        <Launch />
+        <a href="/" className="btn">
+          Home
         </a>
-        <a href="/">Home</a>
-      </p>
+      </div>
     </section>
   );
 }

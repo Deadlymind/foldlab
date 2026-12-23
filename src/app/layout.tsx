@@ -1,36 +1,27 @@
-import type { Metadata, Viewport } from "next";
-import { Archivo } from "next/font/google";
-import type { ReactNode } from "react";
-import { Arrive } from "@/kit/Arrive";
 import { LanguageRuntime } from "./language";
-import { metaOf, site } from "./meta";
-import { Shell } from "./shell";
+import type { Metadata } from "next";
+import "@fontsource-variable/dm-sans/index.css";
+import "@fontsource-variable/space-grotesk/index.css";
 import "./globals.css";
-
-// One family for everything. Its width axis goes from 62 to 125: narrow and
-// heavy for what is printed on board, normal for what is read. The stand-in
-// that Next.js would add is Arial, which has one weight there and would take the
-// Cyrillic and Arabic letters away from the better fonts behind it.
-const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], display: "swap", variable: "--font-archivo", adjustFontFallback: false });
-
+import { product as p } from "./product";
+import { Shell } from "./chrome";
 export const metadata: Metadata = {
-  metadataBase: new URL(site.url),
-  ...metaOf("/"),
-  applicationName: site.name,
-  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml", sizes: "any" }], apple: "/icons/apple.png" },
+  metadataBase: new URL(p.url),
+  title: p.name + " — " + p.headline.replace(/\.$/, ""),
+  description: p.guide,
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: p.name,
+    description: p.headline,
+    url: p.url,
+    type: "website",
+  },
+  twitter: { card: "summary_large_image" },
 };
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#cfa173" },
-    { media: "(prefers-color-scheme: dark)", color: "#2b1a0f" },
-  ],
-};
-
-export default function Layout({ children }: { children: ReactNode }) {
+export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={archivo.variable} suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <body>
-        <Arrive />
         <Shell>{children}</Shell>
         <LanguageRuntime />
       </body>

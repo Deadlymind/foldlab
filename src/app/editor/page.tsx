@@ -1,7 +1,6 @@
-import { Editor } from "@/editor/editor";
-import { metaOf } from "../meta";
-
-export const metadata = metaOf("/editor/", "Editor");
+import { pageMetadata } from "../pages";
+import Tool from "../../tool";
+export const metadata = pageMetadata("/editor/", "Editor");
 export default function Page() {
-  return <Editor />;
+  return <Tool />;
 }
