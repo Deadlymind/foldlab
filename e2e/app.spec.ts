@@ -455,8 +455,8 @@ test.describe("the workspace", () => {
   });
 
   test("takes clumsy hands, and every step back", async ({ page }) => {
-    // 180 steps there, back and there again: 84 seconds on a quick machine, twice as long on a slow one.
-    test.setTimeout(270_000);
+    // 180 steps there, back and there again: 84 seconds on a quick machine, more than 270 on the slowest one so far.
+    test.setTimeout(480_000);
     await page.setViewportSize(sizes.desktop);
     const problems = watch(page);
     await openEditor(page);
