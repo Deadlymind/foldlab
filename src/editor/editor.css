@@ -2217,3 +2217,15 @@ html:not([lang="en"]) .palettes button {
     padding: 0 13px;
   }
 }
+
+/* The word for folding stays whole beside its slider on a phone on its side. */
+@media (min-width: 560px) and (max-width: 1000px) and (max-height: 500px) {
+  html:not([lang="en"]) .box-fold .fold-control label {
+    grid-template-columns: min-content minmax(24px, 1fr);
+    gap: 8px;
+    font-size: 0.8125rem;
+  }
+  html:not([lang="en"]) .box-fold .fold-control label span {
+    overflow-wrap: normal;
+  }
+}
